@@ -13,11 +13,15 @@ Bu birinchi ishlaydigan skelet (MVP, 1-sprint): kirish, rang × o'lcham variantl
 
 Kerak: Python 3.13+, [uv](https://docs.astral.sh/uv/), Node 22, Docker.
 
+Ilova belgisini bir marta o'rnating (Beatframe Studio kabi):
+
 ```bash
-./scripts/dev.sh
+./maxzan.sh --install
 ```
 
-Bu buyruq Postgres konteynerini, backendni (http://localhost:8000) va frontendni (http://localhost:5173) ishga tushiradi.
+Shundan keyin ilovalar menyusida **Maxzan** belgisi paydo bo'ladi (dock'ga qadab qo'yish mumkin), terminalda esa `maxzan` buyrug'i ishlaydi. Belgi bosilganda Postgres, backend (http://localhost:8010) va frontend (http://localhost:5173) yonadi va brauzer o'zi ochiladi. Terminal oynasini yopsangiz, ilova to'xtaydi. Ilova allaqachon ishlayotgan bo'lsa, belgi faqat brauzerni ochadi.
+
+Backend 8010-portda ishlaydi, shunda Beatframe (8000 va 8001) bilan to'qnashmaydi.
 
 Demo ma'lumot kerak bo'lsa (6 ta tovar, 2 ta ombor), boshqa terminalda:
 
@@ -41,7 +45,7 @@ cp .env.example .env          # bir marta
 uv sync
 uv run python manage.py migrate
 uv run python manage.py createsuperuser   # ixtiyoriy, /admin uchun
-uv run python manage.py runserver
+uv run python manage.py runserver 8010
 
 # 3. Frontend
 cd frontend

@@ -1,0 +1,197 @@
+import { Fragment, useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth'
+import { StatusBadge } from '../components/StatusBadge'
+import { initials, num, som, variantLabel, variantState } from '../format'
+import { useApi } from '../hooks'
+import type { Category, Page, Product } from '../types'
+
+const STATUS_TABS = [
+  { value: '', label: 'Hammasi' },
+  { value: 'low', label: 'Kam qolgan' },
+  { value: 'out', label: 'Tugagan' },
+  { value: 'ok', label: 'Yetarli' },
+]
+
+function VariantPills({ product, threshold }: { product: Product; threshold: number }) {
+  return (
+    <div className="variant-pills">
+      {product.variants.map((v) => {
+        const qty = v.stock_total ?? 0
+        return (
+          <span key={v.id} className={`variant-pill ${variantState(qty, threshold)}`}>
+            {variantLabel(v)} · <b>{qty}</b>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+export function ProductsPage() {
+  const { user } = useAuth()
+  const threshold = user?.shop.low_stock_threshold ?? 2
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [search, setSearch] = useState(params.get('search') ?? '')
+  const [expanded, setExpanded] = useState<number | null>(null)
+  const categories = useApi<Category[]>('/categories/')
+
+  // Qidiruvni yozish to'xtagandan keyin URL'ga yozamiz.
+  useEffect(() => {
+    const t = setTimeout(() => update({ search }), 300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search])
+
+  function update(changes: Record<string, string>) {
+    const next = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    if (!('page' in changes)) next.delete('page')
+    if (next.toString() !== params.toString()) setParams(next, { replace: true })
+  }
+
+  const query = new URLSearchParams(params)
+  const { data, loading, error } = useApi<Page<Product>>(`/products/?${query}`)
+  const page = Number(params.get('page') ?? 1)
+  const pageSize = 20
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Tovarlar</h1>
+          {data && <p>{num(data.count)} model</p>}
+        </div>
+        <div className="actions">
+          <Link className="btn btn-primary" to="/tovarlar/yangi">+ Yangi tovar</Link>
+        </div>
+      </div>
+
+      <div className="card" style={{ padding: 14, marginBottom: 16 }}>
+        <div className="filters">
+          <input className="input" type="search" placeholder="Nom, artikul yoki shtrix-kod bo'yicha qidirish" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="input" value={params.get('category') ?? ''} onChange={(e) => update({ category: e.target.value })}>
+            <option value="">Barcha kategoriyalar</option>
+            {categories.data?.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <div className="tabs">
+            {STATUS_TABS.map((t) => (
+              <button key={t.value} className={(params.get('status') ?? '') === t.value ? 'active' : ''} onClick={() => update({ status: t.value })}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {error && <div className="alert alert-error">{error}</div>}
+
+      <div className="card">
+        {loading && !data && <div className="loading">Yuklanmoqda…</div>}
+        {data && data.results.length === 0 && (
+          <div className="empty">
+            <b>Tovar topilmadi</b>
+            {params.toString() ? 'Filtrni o\'zgartirib ko\'ring.' : 'Birinchi tovaringizni qo\'shing.'}
+          </div>
+        )}
+        {data && data.results.length > 0 && (
+          <>
+            <div className="table-wrap product-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tovar</th>
+                    <th>Kategoriya</th>
+                    <th className="num">Variantlar</th>
+                    <th className="num">Qoldiq</th>
+                    <th className="num">Sotish narxi</th>
+                    <th>Holat</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.results.map((p) => (
+                    <Fragment key={p.id}>
+                      <tr className="row-click" onClick={() => navigate(`/tovarlar/${p.id}`)}>
+                        <td>
+                          <div className="product-cell">
+                            <div className="thumb">{initials(p.name)}</div>
+                            <div>
+                              <b>{p.name}</b>
+                              <div className="sub">{p.sku || '—'}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>{p.category_name ?? <span className="sub">—</span>}</td>
+                        <td className="num">{p.variant_count}</td>
+                        <td className="num">{num(p.total_stock)} dona</td>
+                        <td className="num">{som(p.sale_price)}</td>
+                        <td><StatusBadge status={p.status} /></td>
+                        <td className="num">
+                          <button
+                            className="link-btn"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setExpanded(expanded === p.id ? null : p.id)
+                            }}
+                          >
+                            {expanded === p.id ? 'Yopish' : 'Variantlar'}
+                          </button>
+                        </td>
+                      </tr>
+                      {expanded === p.id && (
+                        <tr className="expand-row">
+                          <td colSpan={7}>
+                            <VariantPills product={p} threshold={threshold} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="product-cards">
+              {data.results.map((p) => (
+                <Link key={p.id} to={`/tovarlar/${p.id}`} className="product-card" style={{ color: 'inherit' }}>
+                  <div className="thumb">{initials(p.name)}</div>
+                  <div className="info">
+                    <div className="name">{p.name}</div>
+                    <div className="sub">
+                      {[p.sku, p.category_name].filter(Boolean).join(' · ') || '—'} · {p.variant_count} variant
+                    </div>
+                    <div className="meta">
+                      <span>
+                        <b>{num(p.total_stock)}</b> dona · {som(p.sale_price)}
+                      </span>
+                      <StatusBadge status={p.status} />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            {data.count > pageSize && (
+              <div className="pagination">
+                <span>
+                  {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, data.count)} / {data.count}
+                </span>
+                <div className="actions">
+                  <button className="btn btn-sm" disabled={!data.previous} onClick={() => update({ page: String(page - 1) })}>Oldingi</button>
+                  <button className="btn btn-sm" disabled={!data.next} onClick={() => update({ page: String(page + 1) })}>Keyingi</button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  )
+}

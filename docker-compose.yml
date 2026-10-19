@@ -1,0 +1,40 @@
+# To'liq muhit: docker compose up --build
+# (compose plagini kerak: sudo apt install docker-compose-v2)
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: maxzan
+      POSTGRES_USER: maxzan
+      POSTGRES_PASSWORD: maxzan
+    ports: ["5432:5432"]
+    volumes: [maxzan_pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maxzan"]
+      interval: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://maxzan:maxzan@db:5432/maxzan
+      DJANGO_DEBUG: "true"
+    ports: ["8000:8000"]
+    volumes: [./backend:/app]
+    depends_on:
+      db: { condition: service_healthy }
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    environment:
+      MAXZAN_API: http://backend:8000
+    ports: ["5173:5173"]
+    volumes: [./frontend:/app, /app/node_modules]
+    depends_on: [backend]
+
+volumes:
+  maxzan_pgdata:
+    external: false
+    name: maxzan_pgdata

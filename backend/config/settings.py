@@ -38,6 +38,8 @@ INSTALLED_APPS = [
     "corsheaders",
     "accounts",
     "inventory",
+    "sales",
+    "insights",
 ]
 
 MIDDLEWARE = [
@@ -75,7 +77,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=60,
+        # Dev server har so'rovga yangi thread ochadi; doimiy ulanishlar Postgres limitini to'ldirib qo'yadi.
+        conn_max_age=int(os.environ.get("DB_CONN_MAX_AGE", "0")),
     )
 }
 
@@ -103,7 +106,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "DEFAULT_PAGINATION_CLASS": "config.pagination.Pagination",
     "PAGE_SIZE": 20,
 }
 

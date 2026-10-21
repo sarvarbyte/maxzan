@@ -18,6 +18,10 @@ def normalize_phone(raw: str) -> str:
     return phone
 
 
+def default_season_months():
+    return {"winter": [12, 1, 2], "spring": [3, 4, 5], "summer": [6, 7, 8], "autumn": [9, 10, 11]}
+
+
 class Shop(models.Model):
     """Biznes (mijoz kompaniya). Barcha ma'lumotlar shu bo'yicha ajratiladi."""
 
@@ -25,6 +29,10 @@ class Shop(models.Model):
     low_stock_threshold = models.PositiveIntegerField(
         "kam qolgan chegarasi", default=2, help_text="Variant qoldig'i shu sondan kam yoki teng bo'lsa 'kam qolgan'."
     )
+    stale_medium_days = models.PositiveIntegerField("o'rtacha xavf (kun)", default=30)
+    stale_high_days = models.PositiveIntegerField("yuqori xavf (kun)", default=60)
+    # Har mavsumga tegishli oylar (1-12). Astatka va mavsumiy tavsiyalar shunga qarab hisoblanadi.
+    season_months = models.JSONField("mavsum oylari", default=default_season_months)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -24,7 +24,27 @@ def tokens_for(user: User) -> dict:
 class ShopSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shop
-        fields = ["id", "name", "low_stock_threshold"]
+        fields = ["id", "name", "low_stock_threshold", "stale_medium_days", "stale_high_days", "season_months"]
+
+    def validate_season_months(self, value):
+        seasons = {"winter", "spring", "summer", "autumn"}
+        if not isinstance(value, dict) or set(value) != seasons:
+            raise serializers.ValidationError("To'rt mavsum ham ko'rsatilishi kerak.")
+        seen = []
+        for months in value.values():
+            if not isinstance(months, list) or not all(isinstance(m, int) and 1 <= m <= 12 for m in months):
+                raise serializers.ValidationError("Oylar 1 dan 12 gacha raqam bo'lsin.")
+            seen += months
+        if len(seen) != len(set(seen)):
+            raise serializers.ValidationError("Bir oy ikki mavsumga tegishli bo'lmasin.")
+        return value
+
+    def validate(self, attrs):
+        medium = attrs.get("stale_medium_days", getattr(self.instance, "stale_medium_days", 30))
+        high = attrs.get("stale_high_days", getattr(self.instance, "stale_high_days", 60))
+        if medium >= high:
+            raise serializers.ValidationError("Yuqori xavf kuni o'rtachadan katta bo'lsin.")
+        return attrs
 
 
 class UserSerializer(serializers.ModelSerializer):

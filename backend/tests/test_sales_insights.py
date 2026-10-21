@@ -1,0 +1,136 @@
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+
+from inventory.models import Product, StockMovement
+
+from .test_inventory import make_product, receive
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def stocked(client, owner, warehouse_id):
+    product = make_product(client)
+    receive(client, warehouse_id, [{"variant": v["id"], "quantity": 5, "unit_cost": 120000} for v in product["variants"]])
+    return product
+
+
+def sell(client, warehouse_id, items, **extra):
+    return client.post("/api/sales/", {"warehouse": warehouse_id, "items": items, **extra}, format="json")
+
+
+def test_sale_reduces_stock_and_counts_revenue(client, stocked, warehouse_id):
+    v = stocked["variants"][0]["id"]
+    res = sell(client, warehouse_id, [{"variant": v, "quantity": 2}], payment="card", discount=8000)
+    assert res.status_code == 201, res.data
+    assert res.data["subtotal"] == 2 * 189000
+    assert res.data["total"] == 2 * 189000 - 8000
+
+    product = client.get(f"/api/products/{stocked['id']}/").data
+    assert product["variants"][0]["stock_total"] == 3
+
+    today = client.get("/api/dashboard/").data["today"]
+    assert today["revenue"] == 370000
+    assert today["profit"] == 370000 - 2 * 120000
+    assert today["checks"] == 1
+
+
+def test_sale_more_than_stock_rejected(client, stocked, warehouse_id):
+    res = sell(client, warehouse_id, [{"variant": stocked["variants"][0]["id"], "quantity": 6}])
+    assert res.status_code == 400
+    assert client.get(f"/api/products/{stocked['id']}/").data["total_stock"] == 30
+
+
+def test_credit_sale_needs_customer(client, stocked, warehouse_id):
+    items = [{"variant": stocked["variants"][0]["id"], "quantity": 1}]
+    assert sell(client, warehouse_id, items, payment="credit").status_code == 400
+    assert sell(client, warehouse_id, items, payment="credit", customer_name="Dilnoza").status_code == 201
+
+
+def test_product_discount_used_in_sale(client, stocked, warehouse_id):
+    client.post("/api/stale/discount/", {"product": stocked["id"], "discount": 20}, format="json")
+    res = sell(client, warehouse_id, [{"variant": stocked["variants"][0]["id"], "quantity": 1}])
+    assert res.data["total"] == 189000 * 80 // 100
+
+
+def test_transfer_moves_stock(client, stocked, warehouse_id):
+    second = client.post("/api/warehouses/", {"name": "2-do'kon"}, format="json").data["id"]
+    v = stocked["variants"][0]["id"]
+    res = client.post(
+        "/api/transfers/", {"source": warehouse_id, "target": second, "items": [{"variant": v, "quantity": 3}]},
+        format="json",
+    )
+    assert res.status_code == 201, res.data
+    assert client.get(f"/api/products/{stocked['id']}/?warehouse={second}").data["total_stock"] == 3
+    assert client.get(f"/api/products/{stocked['id']}/?warehouse={warehouse_id}").data["total_stock"] == 27
+    same = client.post(
+        "/api/transfers/", {"source": second, "target": second, "items": [{"variant": v, "quantity": 1}]},
+        format="json",
+    )
+    assert same.status_code == 400
+
+
+def _age(product_id, days):
+    old = timezone.now() - timedelta(days=days)
+    StockMovement.objects.filter(variant__product_id=product_id).update(created_at=old)
+
+
+def test_stale_levels_follow_days_and_season(client, owner, warehouse_id, monkeypatch):
+    import insights.analytics as a
+
+    monkeypatch.setattr(a.timezone, "localdate", lambda: timezone.datetime(2026, 10, 20).date())
+    fresh = make_product(client, sku="A1", name="Yangi ko'ylak")
+    medium = make_product(client, sku="A2", name="O'rtacha ko'ylak")
+    old = make_product(client, sku="A3", name="Eski ko'ylak")
+    summer = make_product(client, sku="A4", name="Yozgi futbolka", season="summer")
+    winter = make_product(client, sku="A5", name="Qishki kurtka", season="winter")
+    for p in (fresh, medium, old, summer, winter):
+        receive(client, warehouse_id, [{"variant": p["variants"][0]["id"], "quantity": 4}])
+    _age(medium["id"], 40)
+    _age(old["id"], 75)
+    _age(summer["id"], 10)
+    _age(winter["id"], 90)
+
+    data = client.get("/api/stale/").data
+    levels = {i["name"]: i["level"] for i in data["items"]}
+    assert "Yangi ko'ylak" not in levels
+    assert levels["O'rtacha ko'ylak"] == "medium"
+    assert levels["Eski ko'ylak"] == "high"
+    assert levels["Yozgi futbolka"] == "high"  # mavsumi o'tgan
+    assert levels["Qishki kurtka"] == "watch"  # mavsumi kelmoqda
+    assert data["summary"]["count"] == 3
+    assert client.get("/api/products/?status=stale").data["count"] == 3
+
+
+def test_recent_sale_clears_stale(client, owner, warehouse_id):
+    p = make_product(client, sku="B1")
+    receive(client, warehouse_id, [{"variant": p["variants"][0]["id"], "quantity": 4}])
+    _age(p["id"], 90)
+    assert any(i["product"] == p["id"] for i in client.get("/api/stale/").data["items"])
+    sell(client, warehouse_id, [{"variant": p["variants"][0]["id"], "quantity": 1}])
+    assert not any(i["product"] == p["id"] for i in client.get("/api/stale/").data["items"])
+
+
+def test_report_and_low_stock(client, stocked, warehouse_id):
+    v = stocked["variants"][0]["id"]
+    sell(client, warehouse_id, [{"variant": v, "quantity": 4}])
+    report = client.get("/api/reports/").data
+    assert report["totals"]["units"] == 4
+    assert report["top"][0]["product"] == stocked["id"]
+    assert report["categories"][0]["revenue"] == 4 * 189000
+
+    dash = client.get("/api/dashboard/").data
+    assert dash["low_stock"]["count"] == 1
+    assert dash["low_stock"]["items"][0]["quantity"] == 1
+    assert dash["inventory"]["units"] == 26
+
+
+def test_shop_settings(client, owner):
+    res = client.patch("/api/auth/shop/", {"stale_medium_days": 20, "stale_high_days": 45}, format="json")
+    assert res.status_code == 200
+    bad = client.patch("/api/auth/shop/", {"stale_medium_days": 50, "stale_high_days": 45}, format="json")
+    assert bad.status_code == 400
+    months = {"winter": [12, 1, 2], "spring": [3, 4, 5], "summer": [6, 7, 8], "autumn": [9, 10, 10]}
+    assert client.patch("/api/auth/shop/", {"season_months": months}, format="json").status_code == 400

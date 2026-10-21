@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import Category, Product, Receipt, ReceiptItem, StockMovement, Variant, Warehouse
+from .models import Category, Product, Receipt, ReceiptItem, StockMovement, Transfer, TransferItem, Variant, Warehouse
 
 
 class ShopScopedPKField(serializers.PrimaryKeyRelatedField):
@@ -43,7 +43,12 @@ class VariantSerializer(serializers.ModelSerializer):
         return [{"warehouse": s.warehouse_id, "quantity": s.quantity} for s in variant.stocks.all()]
 
     def get_stock_total(self, variant):
-        return sum(s.quantity for s in variant.stocks.all())
+        return variant_qty(variant, self.context.get("warehouse"))
+
+
+def variant_qty(variant, warehouse=None) -> int:
+    """Variant qoldig'i: hamma omborlar yoki bitta ombor bo'yicha (prefetch qilingan stocks'dan)."""
+    return sum(s.quantity for s in variant.stocks.all() if warehouse is None or s.warehouse_id == warehouse.id)
 
 
 def product_status(total: int, variant_totals: list[int], threshold: int) -> str:
@@ -58,6 +63,8 @@ class ProductSerializer(serializers.ModelSerializer):
     category = ShopScopedPKField(queryset=Category.objects.all(), allow_null=True, required=False)
     category_name = serializers.CharField(source="category.name", read_only=True, default=None)
     season_label = serializers.CharField(source="get_season_display", read_only=True)
+    discount_percent = serializers.IntegerField(min_value=0, max_value=90, required=False)
+    final_price = serializers.IntegerField(read_only=True)
     variants = VariantSerializer(many=True, required=False)
     variant_count = serializers.SerializerMethodField()
     total_stock = serializers.SerializerMethodField()
@@ -67,13 +74,14 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "name", "sku", "category", "category_name", "season", "season_label",
-            "cost_price", "sale_price", "description", "is_active",
+            "cost_price", "sale_price", "discount_percent", "final_price", "brand", "description", "is_active",
             "variants", "variant_count", "total_stock", "status", "created_at", "updated_at",
         ]
         read_only_fields = ["is_active", "created_at", "updated_at"]
 
     def _variant_totals(self, product):
-        return [sum(s.quantity for s in v.stocks.all()) for v in product.variants.all()]
+        warehouse = self.context.get("warehouse")
+        return [variant_qty(v, warehouse) for v in product.variants.all()]
 
     def get_variant_count(self, product):
         return len(product.variants.all())
@@ -203,3 +211,36 @@ class StockMovementSerializer(serializers.ModelSerializer):
             "id", "kind", "kind_label", "variant", "variant_label", "warehouse", "warehouse_name",
             "quantity", "balance_after", "note", "created_at",
         ]
+
+
+class TransferItemSerializer(serializers.ModelSerializer):
+    variant = ShopScopedPKField(queryset=Variant.objects.select_related("product"), shop_path="product__shop")
+    variant_label = serializers.CharField(source="variant.__str__", read_only=True)
+    quantity = serializers.IntegerField(min_value=1)
+
+    class Meta:
+        model = TransferItem
+        fields = ["variant", "variant_label", "quantity"]
+
+
+class TransferSerializer(serializers.ModelSerializer):
+    source = ShopScopedPKField(queryset=Warehouse.objects.all())
+    target = ShopScopedPKField(queryset=Warehouse.objects.all())
+    source_name = serializers.CharField(source="source.name", read_only=True)
+    target_name = serializers.CharField(source="target.name", read_only=True)
+    items = TransferItemSerializer(many=True)
+    total_quantity = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Transfer
+        fields = ["id", "source", "source_name", "target", "target_name", "note", "items", "total_quantity",
+                  "created_at"]
+        read_only_fields = ["created_at"]
+
+    def validate_items(self, items):
+        if not items:
+            raise serializers.ValidationError("Kamida bitta qator kiriting.")
+        return items
+
+    def get_total_quantity(self, transfer):
+        return sum(i.quantity for i in transfer.items.all())

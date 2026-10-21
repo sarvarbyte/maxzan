@@ -3,7 +3,7 @@
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
 
-from .models import Receipt, ReceiptItem, Stock, StockMovement
+from .models import Receipt, ReceiptItem, Stock, StockMovement, Transfer, TransferItem
 
 
 @transaction.atomic
@@ -29,15 +29,17 @@ def move_stock(*, variant, warehouse, delta: int, kind: str, user=None, receipt=
 
 
 @transaction.atomic
-def create_receipt(*, shop, warehouse, items, user=None, supplier: str = "", note: str = "") -> Receipt:
+def create_receipt(*, shop, warehouse, items, user=None, supplier: str = "", note: str = "", created_at=None) -> Receipt:
     receipt = Receipt.objects.create(
         shop=shop, warehouse=warehouse, supplier=supplier, note=note, created_by=user
     )
+    if created_at:
+        Receipt.objects.filter(pk=receipt.pk).update(created_at=created_at)
     for item in items:
         ReceiptItem.objects.create(
             receipt=receipt, variant=item["variant"], quantity=item["quantity"], unit_cost=item.get("unit_cost", 0)
         )
-        move_stock(
+        m = move_stock(
             variant=item["variant"],
             warehouse=warehouse,
             delta=item["quantity"],
@@ -45,6 +47,8 @@ def create_receipt(*, shop, warehouse, items, user=None, supplier: str = "", not
             user=user,
             receipt=receipt,
         )
+        if created_at:
+            StockMovement.objects.filter(pk=m.pk).update(created_at=created_at)
     return receipt
 
 
@@ -58,3 +62,21 @@ def set_stock(*, variant, warehouse, quantity: int, user=None, note: str = ""):
     return move_stock(
         variant=variant, warehouse=warehouse, delta=delta, kind=StockMovement.Kind.ADJUST, user=user, note=note
     )
+
+
+@transaction.atomic
+def create_transfer(*, shop, source, target, items, user=None, note: str = "", created_at=None):
+    if source == target:
+        raise ValidationError("Qayerdan va qayerga bir xil ombor bo'lmasin.")
+    transfer = Transfer.objects.create(shop=shop, source=source, target=target, note=note, created_by=user)
+    if created_at:
+        Transfer.objects.filter(pk=transfer.pk).update(created_at=created_at)
+    for item in items:
+        TransferItem.objects.create(transfer=transfer, variant=item["variant"], quantity=item["quantity"])
+        label = f"{source.name} → {target.name}"
+        for wh, delta in ((source, -item["quantity"]), (target, item["quantity"])):
+            m = move_stock(variant=item["variant"], warehouse=wh, delta=delta, kind=StockMovement.Kind.TRANSFER,
+                           user=user, note=label)
+            if created_at:
+                StockMovement.objects.filter(pk=m.pk).update(created_at=created_at)
+    return transfer

@@ -1,19 +1,23 @@
-from django.db.models import Exists, F, OuterRef, Prefetch, Q, Sum
+from django.db.models import Exists, OuterRef, Prefetch, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce
 from rest_framework import mixins, status, viewsets
-from rest_framework.decorators import api_view
+from rest_framework.decorators import action, api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from insights.analytics import product_sales_series, stale_items
+from insights.views import warehouse_param
+
 from . import services
-from .models import Category, Product, Receipt, Stock, StockMovement, Variant, Warehouse
+from .models import Category, Product, Receipt, StockMovement, Transfer, Variant, Warehouse
 from .serializers import (
     CategorySerializer,
     ProductSerializer,
     ReceiptSerializer,
     StockAdjustSerializer,
     StockMovementSerializer,
+    TransferSerializer,
     WarehouseSerializer,
 )
 
@@ -47,19 +51,28 @@ class CategoryViewSet(ShopScopedMixin, viewsets.ModelViewSet):
 
 
 class ProductViewSet(ShopScopedMixin, viewsets.ModelViewSet):
-    """Tovarlar. Filtrlar: ?search=, ?category=, ?season=, ?status=ok|low|out, ?archived=1"""
+    """Tovarlar. Filtrlar: ?search=, ?category=, ?season=, ?warehouse=, ?status=ok|low|out|stale, ?archived=1"""
 
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
+
+    def get_warehouse(self):
+        return warehouse_param(self.request)
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), "warehouse": self.get_warehouse()}
 
     def get_queryset(self):
         shop = self.request.user.shop
         params = self.request.query_params
         threshold = shop.low_stock_threshold
+        warehouse = self.get_warehouse()
+        stock_filter = Q(stocks__warehouse=warehouse) if warehouse else Q()
+        total_filter = Q(variants__stocks__warehouse=warehouse) if warehouse else Q()
 
         low_variants = (
             Variant.objects.filter(product=OuterRef("pk"))
-            .annotate(q=Coalesce(Sum("stocks__quantity"), 0))
+            .annotate(q=Coalesce(Sum("stocks__quantity", filter=stock_filter), 0))
             .filter(q__lte=threshold)
         )
         qs = (
@@ -68,7 +81,7 @@ class ProductViewSet(ShopScopedMixin, viewsets.ModelViewSet):
             .select_related("category", "shop")
             .prefetch_related(Prefetch("variants", queryset=Variant.objects.prefetch_related("stocks")))
             .annotate(
-                total_qty=Coalesce(Sum("variants__stocks__quantity"), 0),
+                total_qty=Coalesce(Sum("variants__stocks__quantity", filter=total_filter), 0),
                 has_low=Exists(low_variants),
             )
             .order_by("-created_at", "-id")
@@ -91,7 +104,16 @@ class ProductViewSet(ShopScopedMixin, viewsets.ModelViewSet):
                 qs = qs.filter(total_qty__gt=0, has_low=True)
             case "ok":
                 qs = qs.filter(total_qty__gt=0, has_low=False)
+            case "stale":
+                ids = [i.product.id for i in stale_items(shop, warehouse) if i.level != "watch"]
+                qs = qs.filter(id__in=ids)
         return qs
+
+    @action(detail=True)
+    def sales(self, request, pk=None):
+        """Tovarning kunlik savdosi (?days=30)."""
+        days = min(max(int(request.query_params.get("days", 30)), 7), 180)
+        return Response(product_sales_series(self.get_object(), days, self.get_warehouse()))
 
     def perform_create(self, serializer):
         serializer.save()
@@ -153,23 +175,18 @@ def stock_adjust(request):
     return Response({"quantity": serializer.validated_data["quantity"]})
 
 
-@api_view(["GET"])
-def dashboard(request):
-    """Bosh sahifa uchun qisqa raqamlar."""
-    shop = request.user.shop
-    stocks = Stock.objects.filter(warehouse__shop=shop, variant__product__is_active=True)
-    variants = Variant.objects.filter(product__shop=shop, product__is_active=True).annotate(
-        q=Coalesce(Sum("stocks__quantity"), 0)
-    )
-    return Response(
-        {
-            "product_count": Product.objects.filter(shop=shop, is_active=True).count(),
-            "variant_count": variants.count(),
-            "total_units": stocks.aggregate(n=Coalesce(Sum("quantity"), 0))["n"],
-            "stock_value_cost": stocks.aggregate(
-                v=Coalesce(Sum(F("quantity") * F("variant__product__cost_price")), 0)
-            )["v"],
-            "low_variants": variants.filter(q__gt=0, q__lte=shop.low_stock_threshold).count(),
-            "out_variants": variants.filter(q=0).count(),
-        }
-    )
+class TransferViewSet(
+    ShopScopedMixin, mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    queryset = Transfer.objects.select_related("source", "target").prefetch_related("items__variant__product")
+    serializer_class = TransferSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        transfer = services.create_transfer(
+            shop=request.user.shop, source=data["source"], target=data["target"], items=data["items"],
+            user=request.user, note=data.get("note", ""),
+        )
+        return Response(self.get_serializer(transfer).data, status=status.HTTP_201_CREATED)

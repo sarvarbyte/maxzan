@@ -1,4 +1,12 @@
-export type Shop = { id: number; name: string; low_stock_threshold: number }
+export type SeasonKey = 'winter' | 'spring' | 'summer' | 'autumn'
+export type Shop = {
+  id: number
+  name: string
+  low_stock_threshold: number
+  stale_medium_days: number
+  stale_high_days: number
+  season_months: Record<SeasonKey, number[]>
+}
 export type User = { id: number; phone: string; full_name: string; role: 'owner' | 'seller'; shop: Shop }
 
 export type Warehouse = { id: number; name: string; address: string; is_default: boolean }
@@ -27,6 +35,9 @@ export type Product = {
   season_label: string
   cost_price: number
   sale_price: number
+  discount_percent: number
+  final_price: number
+  brand: string
   description: string
   is_active: boolean
   variants: Variant[]
@@ -64,11 +75,91 @@ export type Receipt = {
   created_at: string
 }
 
+export type RiskLevel = 'high' | 'medium' | 'watch'
+
+export type StaleItem = {
+  product: number
+  name: string
+  sku: string
+  category: string | null
+  season: Season
+  season_label: string
+  season_state: 'all' | 'in' | 'upcoming' | 'past'
+  quantity: number
+  value: number
+  days: number
+  last_sale: string | null
+  sold_30: number
+  level: RiskLevel
+  action: 'discount' | 'transfer' | 'promo' | null
+  action_label: string
+  discount: number
+  current_discount: number
+  expected_return: number
+  reasons: string[]
+}
+
+export type SeriesPoint = { date: string; revenue: number; profit: number }
+
+export type LowStockItem = { variant: number; product: number; name: string; variant_label: string; quantity: number; sold_30: number }
+
+export type WarehouseStat = { id: number; name: string; is_default: boolean; units: number; value: number; low: number }
+
+export type Totals = { revenue: number; profit: number; units: number; checks: number; avg_check: number; missing_cost: number }
+
 export type Dashboard = {
-  product_count: number
-  variant_count: number
-  total_units: number
-  stock_value_cost: number
-  low_variants: number
-  out_variants: number
+  today: Totals & { revenue_change: number | null }
+  inventory: { units: number; value: number; models: number }
+  stale: { count: number; value: number; watch: number; top: StaleItem[] }
+  low_stock: { count: number; items: LowStockItem[] }
+  attention: { kind: 'low' | 'stale' | 'credit'; text: string; link: string; action: string }[]
+  series: SeriesPoint[]
+  warehouses: WarehouseStat[]
+  season: { current: string; current_label: string; next: string; next_label: string; past_value: number; past_labels: string[] }
+  missing_cost_products: number
+}
+
+export type StaleResponse = {
+  summary: { count: number; value: number; past_season: number; watch: number }
+  rules: { medium_days: number; high_days: number }
+  items: StaleItem[]
+}
+
+export type Report = {
+  from: string
+  to: string
+  totals: Totals
+  series: SeriesPoint[]
+  top: { product: number; name: string; sku: string; units: number; revenue: number }[]
+  bottom: { product: number; name: string; sku: string; units: number; stock: number }[]
+  categories: { name: string; revenue: number }[]
+  payments: { payment: string; label: string; count: number }[]
+}
+
+export type Payment = 'cash' | 'card' | 'online' | 'credit'
+
+export type Sale = {
+  id: number
+  warehouse: number
+  warehouse_name: string
+  payment: Payment
+  payment_label: string
+  discount: number
+  customer_name: string
+  items: { variant: number; variant_label: string; product: number; quantity: number; unit_price: number }[]
+  subtotal: number
+  total: number
+  created_at: string
+}
+
+export type Transfer = {
+  id: number
+  source: number
+  source_name: string
+  target: number
+  target_name: string
+  note: string
+  items: { variant: number; variant_label: string; quantity: number }[]
+  total_quantity: number
+  created_at: string
 }

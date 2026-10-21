@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { Icon } from '../components/Icon'
 import { axes, date, num, som } from '../format'
 import { useApi } from '../hooks'
 import type { Page, Product, Receipt, Warehouse } from '../types'
@@ -143,6 +144,11 @@ export function ReceiptFormPage() {
           <Link className="btn" to="/kirim">Bekor qilish</Link>
           <button className="btn btn-primary" disabled={busy}>{busy ? 'Saqlanmoqda…' : 'Kirimni saqlash'}</button>
         </div>
+      </div>
+      <div className="stepper">
+        <span title="Nakladnoy rasmidan avtomatik to'ldirish keyingi bosqichda"><Icon name="camera" size={14} /> 1. Nakladnoy rasmi · tez orada</span>
+        <span className="on">2. Tovarlar va sonlar</span>
+        <span className={items.length ? 'on' : ''}>3. Saqlash</span>
       </div>
       {error && <div className="alert alert-error">{error}</div>}
 

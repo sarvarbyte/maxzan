@@ -23,7 +23,7 @@ export function ProductFormPage() {
   const categories = useApi<Category[]>('/categories/')
   const warehouses = useApi<Warehouse[]>('/warehouses/')
 
-  const [form, setForm] = useState({ name: '', sku: '', category: '' as string, season: 'all', cost_price: 0, sale_price: 0, description: '' })
+  const [form, setForm] = useState({ name: '', sku: '', brand: '', category: '' as string, season: 'all', cost_price: 0, sale_price: 0, description: '' })
   const [colors, setColors] = useState<string[]>([])
   const [sizes, setSizes] = useState<string[]>([])
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
@@ -37,7 +37,7 @@ export function ProductFormPage() {
     if (!id) return
     api<Product>(`/products/${id}/`).then((p) => {
       setForm({
-        name: p.name, sku: p.sku, category: p.category ? String(p.category) : '', season: p.season,
+        name: p.name, sku: p.sku, brand: p.brand, category: p.category ? String(p.category) : '', season: p.season,
         cost_price: p.cost_price, sale_price: p.sale_price, description: p.description,
       })
       const a = axes(p.variants)
@@ -136,6 +136,10 @@ export function ProductFormPage() {
           <div className="field">
             <label>Artikul</label>
             <input className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="ART-010" />
+          </div>
+          <div className="field">
+            <label>Brend</label>
+            <input className="input" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="Ixtiyoriy" />
           </div>
           <div className="field">
             <label>Kategoriya</label>

@@ -8,4 +8,5 @@ urlpatterns = [
     path("login/", views.login),
     path("refresh/", TokenRefreshView.as_view()),
     path("me/", views.me),
+    path("shop/", views.shop_settings),
 ]

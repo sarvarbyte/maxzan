@@ -22,7 +22,7 @@ export class ApiError extends Error {
   status: number
   data: unknown
   constructor(status: number, data: unknown) {
-    super(firstMessage(data) ?? `Xatolik (${status})`)
+    super(status === 404 ? "Ma'lumot topilmadi." : status >= 500 ? `Serverda xatolik (${status}). Birozdan keyin qayta urinib ko'ring.` : firstMessage(data) ?? `Xatolik (${status})`)
     this.status = status
     this.data = data
   }

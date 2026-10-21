@@ -2,13 +2,16 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { StatusBadge } from '../components/StatusBadge'
-import { initials, num, som, variantLabel, variantState } from '../format'
+import { StoreSelect } from '../components/Layout'
+import { initials, num, SEASONS, som, variantLabel, variantState } from '../format'
+import { useStore } from '../store'
 import { useApi } from '../hooks'
 import type { Category, Page, Product } from '../types'
 
 const STATUS_TABS = [
   { value: '', label: 'Hammasi' },
   { value: 'low', label: 'Kam qolgan' },
+  { value: 'stale', label: 'Astatka' },
   { value: 'out', label: 'Tugagan' },
   { value: 'ok', label: 'Yetarli' },
 ]
@@ -54,7 +57,9 @@ export function ProductsPage() {
     if (next.toString() !== params.toString()) setParams(next, { replace: true })
   }
 
+  const { selected } = useStore()
   const query = new URLSearchParams(params)
+  if (selected) query.set('warehouse', String(selected))
   const { data, loading, error } = useApi<Page<Product>>(`/products/?${query}`)
   const page = Number(params.get('page') ?? 1)
   const pageSize = 20
@@ -64,9 +69,10 @@ export function ProductsPage() {
       <div className="page-head">
         <div>
           <h1>Tovarlar</h1>
-          {data && <p>{num(data.count)} model</p>}
+          {data && <p>{num(data.count)} model{params.toString() ? ' (filtr bo\'yicha)' : ''}</p>}
         </div>
         <div className="actions">
+          <StoreSelect />
           <Link className="btn btn-primary" to="/tovarlar/yangi">+ Yangi tovar</Link>
         </div>
       </div>
@@ -78,6 +84,12 @@ export function ProductsPage() {
             <option value="">Barcha kategoriyalar</option>
             {categories.data?.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <select className="input" value={params.get('season') ?? ''} onChange={(e) => update({ season: e.target.value })}>
+            <option value="">Barcha mavsumlar</option>
+            {SEASONS.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
             ))}
           </select>
           <div className="tabs">
@@ -131,7 +143,10 @@ export function ProductsPage() {
                         <td>{p.category_name ?? <span className="sub">—</span>}</td>
                         <td className="num">{p.variant_count}</td>
                         <td className="num">{num(p.total_stock)} dona</td>
-                        <td className="num">{som(p.sale_price)}</td>
+                        <td className="num">
+                          {som(p.final_price)}
+                          {p.discount_percent > 0 && <div><span className="discount-tag">−{p.discount_percent}%</span></div>}
+                        </td>
                         <td><StatusBadge status={p.status} /></td>
                         <td className="num">
                           <button
@@ -169,7 +184,8 @@ export function ProductsPage() {
                     </div>
                     <div className="meta">
                       <span>
-                        <b>{num(p.total_stock)}</b> dona · {som(p.sale_price)}
+                        <b>{num(p.total_stock)}</b> dona · {som(p.final_price)}
+                        {p.discount_percent > 0 && <> <span className="discount-tag">−{p.discount_percent}%</span></>}
                       </span>
                       <StatusBadge status={p.status} />
                     </div>

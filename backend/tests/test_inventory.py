@@ -138,14 +138,3 @@ def test_shops_are_isolated(client, owner, warehouse_id):
         format="json",
     )
     assert res.status_code == 400
-
-
-def test_dashboard(client, owner, warehouse_id):
-    product = make_product(client)
-    receive(client, warehouse_id, [{"variant": product["variants"][0]["id"], "quantity": 2}])
-    data = client.get("/api/dashboard/").data
-    assert data["product_count"] == 1
-    assert data["total_units"] == 2
-    assert data["stock_value_cost"] == 240000
-    assert data["low_variants"] == 1
-    assert data["out_variants"] == 5

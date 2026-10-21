@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { phone } from '../format'
 import { useApi } from '../hooks'
-import type { Category, Warehouse } from '../types'
+import { Icon } from '../components/Icon'
+import { useStore } from '../store'
+import type { Category, SeasonKey, Shop, Warehouse } from '../types'
 
-function SimpleList<T extends { id: number; name: string }>({ title, path, placeholder, extra }: { title: string; path: string; placeholder: string; extra?: (item: T) => string | null }) {
+function SimpleList<T extends { id: number; name: string }>({ title, path, placeholder, extra, onChange }: { title: string; path: string; placeholder: string; extra?: (item: T) => string | null; onChange?: () => void }) {
   const { data, reload } = useApi<T[]>(path)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -18,6 +20,7 @@ function SimpleList<T extends { id: number; name: string }>({ title, path, place
       setName('')
       setError(null)
       reload()
+      onChange?.()
     } catch (err) {
       setError((err as Error).message)
     }
@@ -28,6 +31,7 @@ function SimpleList<T extends { id: number; name: string }>({ title, path, place
     try {
       await api(`${path}${item.id}/`, { method: 'DELETE' })
       reload()
+      onChange?.()
     } catch (err) {
       setError((err as Error).message)
     }
@@ -55,29 +59,134 @@ function SimpleList<T extends { id: number; name: string }>({ title, path, place
   )
 }
 
+const SEASONS: { key: SeasonKey; label: string; icon: string }[] = [
+  { key: 'winter', label: 'Qish', icon: 'snow' },
+  { key: 'spring', label: 'Bahor', icon: 'flower' },
+  { key: 'summer', label: 'Yoz', icon: 'sun' },
+  { key: 'autumn', label: 'Kuz', icon: 'leaf' },
+]
+const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
+
+function ShopSettings() {
+  const { user, refresh } = useAuth()
+  const [form, setForm] = useState<Shop | null>(user?.shop ?? null)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (!form) return null
+  const owner = user?.role === 'owner'
+
+  function toggleMonth(season: SeasonKey, m: number) {
+    if (!form) return
+    const next = { ...form.season_months }
+    for (const k of Object.keys(next) as SeasonKey[]) next[k] = next[k].filter((x) => x !== m)
+    if (!form.season_months[season].includes(m)) next[season] = [...next[season], m].sort((a, b) => a - b)
+    setForm({ ...form, season_months: next })
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!form) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      await api('/auth/shop/', {
+        method: 'PATCH',
+        body: {
+          name: form.name,
+          low_stock_threshold: form.low_stock_threshold,
+          stale_medium_days: form.stale_medium_days,
+          stale_high_days: form.stale_high_days,
+          season_months: form.season_months,
+        },
+      })
+      await refresh()
+      setMsg({ ok: true, text: 'Saqlandi.' })
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const n = (k: 'low_stock_threshold' | 'stale_medium_days' | 'stale_high_days') => ({
+    value: form[k],
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: Number(e.target.value.replace(/\D/g, '') || 0) }),
+  })
+
+  return (
+    <form onSubmit={save}>
+      <div className="card">
+        <h2>Do'kon ma'lumotlari</h2>
+        <div className="field">
+          <label>Do'kon nomi</label>
+          <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!owner} />
+        </div>
+        <dl className="kv">
+          <dt>Egasi</dt>
+          <dd>{user?.full_name}</dd>
+          <dt>Telefon</dt>
+          <dd>{user && phone(user.phone)}</dd>
+        </dl>
+      </div>
+      <div className="card">
+        <h2>Mavsumlar</h2>
+        <p className="sub" style={{ marginTop: -6 }}>Astatka va mavsumiy tavsiyalar shu sozlamaga qarab hisoblanadi.</p>
+        {SEASONS.map((s) => (
+          <div key={s.key} className="season-row">
+            <b style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name={s.icon} size={18} /> {s.label}</b>
+            <div className="months">
+              {MONTHS.map((label, i) => {
+                const m = i + 1
+                const on = form.season_months[s.key].includes(m)
+                const taken = !on && Object.values(form.season_months).some((list) => list.includes(m))
+                return (
+                  <button type="button" key={m} className={on ? 'on' : taken ? 'taken' : ''} onClick={() => owner && toggleMonth(s.key, m)}>
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="card">
+        <h2>Astatka chegarasi</h2>
+        <div className="grid grid-3" style={{ gap: 12 }}>
+          <div className="field">
+            <label>O'rtacha xavf (kun)</label>
+            <input className="input" inputMode="numeric" {...n('stale_medium_days')} disabled={!owner} />
+          </div>
+          <div className="field">
+            <label>Yuqori xavf (kun)</label>
+            <input className="input" inputMode="numeric" {...n('stale_high_days')} disabled={!owner} />
+          </div>
+          <div className="field">
+            <label>Kam qolgan (dona)</label>
+            <input className="input" inputMode="numeric" {...n('low_stock_threshold')} disabled={!owner} />
+          </div>
+        </div>
+        {msg && <div className={`alert ${msg.ok ? 'alert-info' : 'alert-error'}`}>{msg.text}</div>}
+        {owner && (
+          <div style={{ textAlign: 'right' }}>
+            <button className="btn btn-primary" disabled={busy}>{busy ? 'Saqlanmoqda…' : 'Saqlash'}</button>
+          </div>
+        )}
+      </div>
+    </form>
+  )
+}
+
 export function SettingsPage() {
-  const { user } = useAuth()
+  const store = useStore()
   return (
     <>
       <div className="page-head">
         <h1>Sozlamalar</h1>
       </div>
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
-        <div className="card">
-          <h2>Do'kon</h2>
-          <dl className="kv">
-            <dt>Nomi</dt>
-            <dd>{user?.shop.name}</dd>
-            <dt>Egasi</dt>
-            <dd>{user?.full_name}</dd>
-            <dt>Telefon</dt>
-            <dd>{user && phone(user.phone)}</dd>
-            <dt>Kam qolgan chegarasi</dt>
-            <dd>{user?.shop.low_stock_threshold} dona</dd>
-          </dl>
-        </div>
+        <ShopSettings />
         <div>
-          <SimpleList<Warehouse> title="Do'konlar va omborlar" path="/warehouses/" placeholder="Masalan, 2-do'kon" extra={(w) => (w.is_default ? 'asosiy' : null)} />
+          <SimpleList<Warehouse> title="Do'konlar va omborlar" path="/warehouses/" placeholder="Masalan, 2-do'kon" extra={(w) => (w.is_default ? 'asosiy' : null)} onChange={store.reload} />
           <SimpleList<Category> title="Kategoriyalar" path="/categories/" placeholder="Masalan, Oyoq kiyim" />
         </div>
       </div>

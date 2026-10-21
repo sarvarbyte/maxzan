@@ -1,9 +1,11 @@
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from .serializers import LoginSerializer, RegisterSerializer, UserSerializer, tokens_for
+from .models import User
+from .serializers import LoginSerializer, RegisterSerializer, ShopSerializer, UserSerializer, tokens_for
 
 
 def auth_response(user, status_code=status.HTTP_200_OK):
@@ -29,3 +31,16 @@ def login(request):
 @api_view(["GET"])
 def me(request):
     return Response(UserSerializer(request.user).data)
+
+
+@api_view(["GET", "PATCH"])
+def shop_settings(request):
+    shop = request.user.shop
+    if request.method == "GET":
+        return Response(ShopSerializer(shop).data)
+    if request.user.role != User.Role.OWNER:
+        raise PermissionDenied("Sozlamalarni faqat do'kon egasi o'zgartira oladi.")
+    serializer = ShopSerializer(shop, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data)

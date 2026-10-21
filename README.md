@@ -1,7 +1,8 @@
 # Maxzan
 
 Kiyim, oyoq kiyim va sumka do'konlari uchun tovar va ombor hisobi.
-Bu birinchi ishlaydigan skelet (MVP, 1-sprint): kirish, rang × o'lcham variantli tovarlar, kirim va qoldiq.
+MVP: kirish, rang × o'lcham variantli tovarlar, kirim, savdo (kassa), qoldiq, astatka va mavsum tahlili,
+omborlararo ko'chirish va hisobotlar.
 
 | Qism | Texnologiya |
 |---|---|
@@ -23,11 +24,16 @@ Shundan keyin ilovalar menyusida **Maxzan** belgisi paydo bo'ladi (dock'ga qadab
 
 Backend 8010-portda ishlaydi, shunda Beatframe (8000 va 8001) bilan to'qnashmaydi.
 
-Demo ma'lumot kerak bo'lsa (6 ta tovar, 2 ta ombor), boshqa terminalda:
+Demo ma'lumot (100 ta tovar, 760 variant, 3 ta do'kon, 4 oylik kirim va ~2 000 ta savdo):
 
 ```bash
-cd backend && uv run python manage.py seed_demo
+cd backend && uv run python manage.py seed_demo           # bo'lmasa yaratadi
+cd backend && uv run python manage.py seed_demo --reset   # qaytadan yaratadi
 ```
+
+Demo tarixi ataylab shunday tuzilgan: yozgi tovarlar avgustdan beri sotilmayapti (mavsumi o'tgan),
+qishkilari endi boshlanmoqda (kuzatish), ba'zi tovarlar umuman sotilmagan (yuqori xavf),
+tez sotiladiganlarning ayrim o'lchamlari tugab qolgan (kam qolgan).
 
 Demo kirish: **+998 90 111 22 33**, parol **maxzan2026**.
 
@@ -58,7 +64,7 @@ npm run dev
 ## Testlar
 
 ```bash
-cd backend && uv run pytest        # 17 ta API testi (SQLite)
+cd backend && uv run pytest        # 25 ta API testi
 cd frontend && npm run build       # TypeScript tekshiruvi + build
 ```
 
@@ -66,7 +72,25 @@ Postgres bilan sinash: `DATABASE_URL=postgres://maxzan:maxzan@localhost:5432/max
 
 ## Nima bor
 
-**Oynalar:** Kirish, Ro'yxatdan o'tish, Bosh sahifa, Tovarlar ro'yxati (filtr, qidiruv, variantlarni ochish), Yangi tovar / Tahrirlash (rang × o'lcham matritsasi va boshlang'ich qoldiq), Tovar kartochkasi (qoldiq matritsasi, omborlar bo'yicha, harakatlar tarixi), Kirim (qo'lda, matritsa orqali), Sozlamalar (omborlar, kategoriyalar).
+**Oynalar** (dizayn: `dizayn/oynalar-struktura-v1.md`):
+
+| Oyna | Nima qiladi |
+|---|---|
+| Bosh sahifa | "Bugun e'tibor bering", bugungi tushum va foyda, tushum/foyda grafigi, kam qolgan tovarlar, astatka jadvali, ombor holati, mavsumiy ogohlantirish |
+| Savdo (kassa) | Qidiruv, kategoriya, rang va o'lcham tanlash (faqat bor variantlar), savat, chegirma, to'lov turi (naqd, karta, Click/Payme, nasiya) |
+| Tovarlar | Model bo'yicha ro'yxat, filtrlar (kategoriya, mavsum, kam qolgan, astatka, tugagan), variantlarni ochish |
+| Tovar kartochkasi | Rang × o'lcham matritsasi, do'konlar bo'yicha qoldiq, 30 kunlik sotuv, harakatlar tarixi, chegirma, sanashdan keyin qoldiqni to'g'rilash |
+| Kirim | Tovarni topib, matritsaga sonlarni yozish |
+| Astatka | Xavf darajalari (yuqori, o'rtacha, kuzatish), "Nega xavfli?" izohi, bir bosishda chegirma |
+| Ombor | Do'kon kartochkalari, ko'chirish tavsiyalari, omborlararo ko'chirish |
+| Hisobotlar | Davr bo'yicha tushum, foyda (tannarx bo'lmasa "taxminiy"), eng ko'p va eng kam sotilganlar, kategoriyalar, to'lov turlari |
+| Sozlamalar | Mavsum oylari, astatka chegaralari, do'konlar, kategoriyalar |
+
+Tepadagi **"Barcha do'konlar"** tanlagichi bosh sahifa, tovarlar, astatka va hisobotlarni bitta do'kon bo'yicha ko'rsatadi.
+
+**Astatka qoidasi** (`backend/insights/analytics.py`): mavsumi 2 oy ichida boshlanadigan tovar "Kuzatish";
+mavsumi o'tgan va qoldig'i bor tovar "Yuqori xavf"; qolganlari oxirgi savdodan beri o'tgan kun bo'yicha
+(standart 30 kun "O'rtacha", 60 kun "Yuqori"). Chegaralar va mavsum oylari Sozlamalarda o'zgaradi.
 
 **Ma'lumot modeli:**
 
@@ -79,6 +103,8 @@ Shop (biznes) ─┬─ User (telefon + parol, egasi/sotuvchi)
                          └─ Stock (har ombordagi qoldiq)
 StockMovement: qoldiqdagi har bir o'zgarish (kirim, savdo, tuzatish, ko'chirish)
 Receipt + ReceiptItem: kirim hujjati
+Sale + SaleItem: chek (sotilgan narx va o'sha paytdagi tannarx saqlanadi)
+Transfer + TransferItem: omborlararo ko'chirish
 ```
 
 Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga yoziladi. Har biznes faqat o'z ma'lumotini ko'radi.
@@ -93,12 +119,18 @@ Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga y
 | `receipts/` | Kirim (yaratish va ro'yxat) |
 | `stock/adjust/` | Sanashdan keyin qoldiqni aniq songa keltirish |
 | `movements/?product=` | Harakatlar tarixi |
-| `dashboard/` | Bosh sahifa raqamlari |
+| `sales/` | Savdo (chek yaratish va ro'yxat) |
+| `transfers/` | Omborlararo ko'chirish |
+| `dashboard/?warehouse=` | Bosh sahifa ma'lumotlari |
+| `stale/`, `stale/discount/` | Astatka ro'yxati va chegirma qo'yish |
+| `reports/?from=&to=&warehouse=` | Hisobot |
+| `products/{id}/sales/` | Tovarning kunlik savdosi |
+| `auth/shop/` | Do'kon sozlamalari (mavsumlar, chegaralar) |
 
 ## Keyingi qadamlar
 
-1. Savdo (kassa): variant tanlash, savat, to'lov turlari, qoldiqdan ayirish.
-2. Astatka: sotilmagan kunlar, mavsum, tavsiyalar.
-3. Omborlararo ko'chirish va inventarizatsiya oynasi.
-4. Nakladnoy rasmidan kirim, tovar rasmlari, Excel'dan yuklash.
+1. Nasiya oynasi: qarzlar, to'lovlar, muddatlar (hozir savdoda faqat "Nasiya" to'lov turi bor).
+2. To'liq inventarizatsiya oynasi va chek chop etish.
+3. Nakladnoy rasmidan kirim, tovar rasmlari, Excel'dan yuklash.
+4. Xodimlar va ruxsatlar (sotuvchi faqat savdo qiladi).
 5. Production: gunicorn, statik fayllar, HTTPS, zaxira nusxa.

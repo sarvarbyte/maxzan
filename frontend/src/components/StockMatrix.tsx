@@ -2,7 +2,7 @@ import { axes, variantState } from '../format'
 import type { Variant } from '../types'
 
 /** Rang × o'lcham jadvali, katakda qoldiq. */
-export function StockMatrix({ variants, threshold, warehouse }: { variants: Variant[]; threshold: number; warehouse?: number }) {
+export function StockMatrix({ variants, threshold, warehouse, onCell }: { variants: Variant[]; threshold: number; warehouse?: number; onCell?: (v: Variant, qty: number) => void }) {
   const { colors, sizes } = axes(variants)
   const find = (c: string, s: string) => variants.find((v) => v.color === c && v.size === s)
   const qtyOf = (v: Variant) =>
@@ -30,7 +30,12 @@ export function StockMatrix({ variants, threshold, warehouse }: { variants: Vari
                 const state = variantState(qty, threshold)
                 return (
                   <td key={s}>
-                    <div className={`cell ${state}`} title={`${c} · ${s}: ${qty} dona`}>
+                    <div
+                      className={`cell ${state}`}
+                      title={`${c} · ${s}: ${qty} dona${onCell ? ' (bosib to\'g\'rilash)' : ''}`}
+                      style={onCell ? { cursor: 'pointer' } : undefined}
+                      onClick={onCell ? () => onCell(v, qty) : undefined}
+                    >
                       <span>
                         {qty === 0 ? '—' : qty}
                         {state === 'low' && <small>kam</small>}

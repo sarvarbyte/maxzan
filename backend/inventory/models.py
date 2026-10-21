@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 from accounts.models import Shop
 
@@ -58,9 +59,11 @@ class Product(models.Model):
     # Narxlar so'mda, butun son.
     cost_price = models.PositiveBigIntegerField("tannarx", default=0)
     sale_price = models.PositiveBigIntegerField("sotish narxi", default=0)
+    discount_percent = models.PositiveSmallIntegerField("chegirma %", default=0)
+    brand = models.CharField("brend", max_length=80, blank=True)
     description = models.TextField("izoh", blank=True)
     is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -75,6 +78,11 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def final_price(self) -> int:
+        """Chegirma qo'llangan sotish narxi."""
+        return self.sale_price * (100 - self.discount_percent) // 100
 
 
 class Variant(models.Model):
@@ -122,7 +130,7 @@ class Receipt(models.Model):
     supplier = models.CharField("yetkazib beruvchi", max_length=200, blank=True)
     note = models.CharField("izoh", max_length=255, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
         ordering = ["-created_at"]
@@ -155,7 +163,29 @@ class StockMovement(models.Model):
     receipt = models.ForeignKey(Receipt, on_delete=models.CASCADE, null=True, blank=True, related_name="movements")
     note = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
+
+
+class Transfer(models.Model):
+    """Omborlararo ko'chirish."""
+
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="transfers")
+    source = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="transfers_out")
+    target = models.ForeignKey(Warehouse, on_delete=models.PROTECT, related_name="transfers_in")
+    note = models.CharField("izoh", max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "ko'chirish"
+        verbose_name_plural = "ko'chirishlar"
+
+
+class TransferItem(models.Model):
+    transfer = models.ForeignKey(Transfer, on_delete=models.CASCADE, related_name="items")
+    variant = models.ForeignKey(Variant, on_delete=models.PROTECT, related_name="transfer_items")
+    quantity = models.PositiveIntegerField()

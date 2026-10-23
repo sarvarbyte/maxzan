@@ -757,7 +757,7 @@ button.user-chip:hover { background: #fff; border-color: var(--border); }
 .change-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .bars-wrap .bars { position: relative; z-index: 1; }
 .trend-line { z-index: 3; }
-.trend-path { opacity: 0; animation: fade 0.6s ease 0.7s forwards; filter: drop-shadow(0 0 1.5px #fff); }
+.trend-path { opacity: 0; animation: fade 0.6s ease 0.7s forwards; }
 /* Trend chizig'i ustunlar USTIDAN o'tadi: oq halo + uzluksiz chiziq + nuqtalar */
 .trend-key { border-top-style: solid !important; border-top-width: 3px !important; }
 .trend-dots { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - 16px); z-index: 4; pointer-events: none; }

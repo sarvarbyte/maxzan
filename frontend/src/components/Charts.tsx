@@ -47,7 +47,6 @@ export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[
         {n >= 3 && (
           <span title={`Chiziq: ${win} kunlik o'rtacha. Yo'nalish butun davr bo'yicha hisoblangan.`}>
             <i className="trend-key" style={{ borderTopColor: TREND_COLOR[direction] }} />{' '} Trend: <b style={{ color: TREND_COLOR[direction] }}>{TREND_TEXT[direction]}</b>
-            {trend && trend.direction !== 'flat' ? ` (${trend.pct > 0 ? '+' : ''}${trend.pct}%)` : ''}
           </span>
         )}
       </div>
@@ -55,7 +54,7 @@ export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[
         {n >= 3 && (
           <svg className="trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {/* Oq "halo" chiziq: to'q ustunlar ustida ham aniq ko'rinadi */}
-            <polyline points={trendPoints} fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
+            <polyline points={trendPoints} fill="none" stroke="#fff" strokeOpacity="0.9" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
             <polyline points={trendPoints} fill="none" stroke={TREND_COLOR[direction]} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
           </svg>
         )}

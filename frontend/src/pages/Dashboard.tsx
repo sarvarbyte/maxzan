@@ -151,11 +151,11 @@ export function DashboardPage() {
                 <Link to="/hisobotlar">So'nggi 14 kun · Hisobotlar →</Link>
               </div>
               <div className="change-row" style={{ marginTop: -6, marginBottom: 12 }}>
-                <ChangeChip label="Tushum" value={data.series_compare.change.revenue} />
-                <ChangeChip label="Foyda" value={data.series_compare.change.profit} />
+                <ChangeChip label="Tushum" value={data.series_compare.change.revenue} partial={data.series_compare.partial} />
+                <ChangeChip label="Foyda" value={data.series_compare.change.profit} partial={data.series_compare.partial} />
                 <span className="sub">so'nggi 14 to'liq kun oldingi 14 kunga nisbatan</span>
               </div>
-              <div className="chart-fill"><RevenueChart data={data.series} height={230} /></div>
+              <div className="chart-fill"><RevenueChart data={data.series} height={230} trend={data.series_trend} /></div>
             </section>
             <section className="card" aria-labelledby="cat-h">
               <div className="card-head">

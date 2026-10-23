@@ -89,23 +89,23 @@ export function ReportsPage() {
             <div className="card stat kpi">
               <span><Icon name="cart" size={16} /> Tushum</span>
               <b>{som(data.totals.revenue)}</b>
-              <span className="change-row"><ChangeChip label="" value={data.compare.change.revenue} /><small>{data.totals.checks} ta chek</small></span>
+              <span className="change-row"><ChangeChip label="" partial={data.compare.partial} value={data.compare.change.revenue} /><small>{data.totals.checks} ta chek</small></span>
             </div>
             <div className="card stat kpi">
               <span><Icon name="wallet" size={16} /> Foyda{data.totals.missing_cost > 0 && ' (taxminiy)'}</span>
               <b>{som(data.totals.profit)}</b>
-              <ChangeChip label="" value={data.compare.change.profit} />
+              <ChangeChip label="" partial={data.compare.partial} value={data.compare.change.profit} />
               <small>{data.totals.missing_cost > 0 ? `${data.totals.missing_cost} ta tovarda tannarx yo'q` : 'tannarx asosida'}</small>
             </div>
             <div className="card stat kpi">
               <span><Icon name="box" size={16} /> Sotilgan</span>
               <b>{num(data.totals.units)} dona</b>
-              <ChangeChip label="" value={data.compare.change.units} />
+              <ChangeChip label="" partial={data.compare.partial} value={data.compare.change.units} />
             </div>
             <div className="card stat kpi">
               <span><Icon name="receipt" size={16} /> O'rtacha chek</span>
               <b>{som(data.totals.avg_check)}</b>
-              <ChangeChip label="" value={data.compare.change.avg_check} />
+              <ChangeChip label="" partial={data.compare.partial} value={data.compare.change.avg_check} />
             </div>
           </div>
 
@@ -116,7 +116,13 @@ export function ReportsPage() {
                 Solishtirish: {data.compare.previous_from.split('-').reverse().join('.')} – {data.compare.previous_to.split('-').reverse().join('.')} ({som(data.compare.previous.revenue)})
               </span>
             </div>
-            <RevenueChart data={data.series} height={220} />
+            {data.compare.partial && (
+              <p className="alert alert-info" style={{ margin: '0 0 12px' }}>
+                Solishtirish to'liq emas: oldingi davrning bir qismida hali savdo bo'lmagan, shuning uchun foizlar haqiqiydan katta chiqadi.
+                Aniq natija uchun qisqaroq davrni tanlang.
+              </p>
+            )}
+            <RevenueChart data={data.series} height={220} trend={data.trend} />
           </div>
 
           <div className="grid grid-3" style={{ alignItems: 'start' }}>

@@ -223,7 +223,7 @@ def kpi_cards(totals, compare):
     return t
 
 
-def revenue_chart(series):
+def revenue_chart(series, trend=None):
     w, h = CONTENT_W, 62 * mm
     d = Drawing(w, h)
     chart = VerticalBarChart()
@@ -252,7 +252,8 @@ def revenue_chart(series):
     d.add(chart)
     # Trend chizig'i: tushumning 3 kunlik o'rtachasi (o'sish yoki pasayish yo'nalishini ko'rsatadi)
     if len(rev) >= 3:
-        avg = [sum(rev[max(0, i - 2): i + 1]) / len(rev[max(0, i - 2): i + 1]) for i in range(len(rev))]
+        win = 7 if len(rev) > 30 else 3
+        avg = [sum(rev[max(0, i - win + 1): i + 1]) / len(rev[max(0, i - win + 1): i + 1]) for i in range(len(rev))]
         step = chart.width / len(rev)
         pts = []
         for i, v in enumerate(avg):
@@ -260,7 +261,9 @@ def revenue_chart(series):
         d.add(PolyLine(pts, strokeColor=AMBER, strokeWidth=1.4, strokeDashArray=[3, 2]))
     # legenda
     lx = 14 * mm
-    for label, color in (("Tushum", DARK), ("Foyda", MINT), ("Trend (3 kunlik o'rtacha)", AMBER)):
+    direction = {"up": "o'smoqda", "flat": "barqaror", "down": "pasaymoqda"}[(trend or {}).get("direction", "flat")]
+    trend_label = f"Trend ({7 if len(series) > 30 else 3} kunlik o'rtacha): {direction}"
+    for label, color in (("Tushum", DARK), ("Foyda", MINT), (trend_label, AMBER)):
         d.add(Polygon([lx, h - 5, lx + 7, h - 5, lx + 7, h - 12, lx, h - 12], fillColor=color, strokeColor=None))
         d.add(String(lx + 10, h - 11.5, label, fontName="Maxzan", fontSize=7.5, fillColor=MUTED))
         lx += 10 + len(label) * 4.2 + 14
@@ -334,13 +337,15 @@ def build_report_pdf(shop, start_day: date, end_day: date, warehouse=None) -> by
         + (f"Oldingi {compare['days']} kunlik davrga ({money(prev['revenue'])}) nisbatan tushum "
            f"<b>{"o'sdi" if rc >= 0 else 'kamaydi'} ({'+' if rc >= 0 else '−'}{abs(rc)}%)</b>." if rc is not None
            else "Oldingi davrda savdo bo'lmagani uchun solishtirib bo'lmaydi.")
+        + (" <i>Diqqat: oldingi davrning bir qismida hali savdo bo'lmagan, shuning uchun foizlar haqiqiydan katta.</i>"
+           if compare.get("partial") and rc is not None else "")
     )
     story += [Paragraph("Umumiy ko'rsatkichlar", S_H2), Paragraph(summary, S_BODY), Spacer(1, 4 * mm), kpi_cards(totals, compare)]
     if totals["missing_cost"]:
         story.append(Spacer(1, 1.5 * mm))
         story.append(Paragraph(f"{totals['missing_cost']} ta tovarda tannarx kiritilmagan, shuning uchun foyda taxminiy.", S_MUTED))
 
-    story += [Spacer(1, 3 * mm), KeepTogether([Paragraph("Tushum va foyda (kunlar bo'yicha)", S_H2), revenue_chart(rep["series"])])]
+    story += [Spacer(1, 3 * mm), KeepTogether([Paragraph("Tushum va foyda (kunlar bo'yicha)", S_H2), revenue_chart(rep["series"], rep["trend"])])]
 
     half = CONTENT_W / 2 - 3 * mm
     top = simple_table(["Tovar", "Sotildi", "Tushum"],

@@ -107,11 +107,14 @@ export type WarehouseStat = { id: number; name: string; is_default: boolean; uni
 
 export type Totals = { revenue: number; profit: number; units: number; checks: number; avg_check: number; missing_cost: number }
 
+export type Trend = { direction: 'up' | 'flat' | 'down'; pct: number }
+
 export type PeriodCompare = {
   days: number
   previous_from: string
   previous_to: string
   previous: Totals
+  partial: boolean
   change: { revenue: number | null; profit: number | null; units: number | null; checks: number | null; avg_check: number | null }
 }
 
@@ -123,6 +126,7 @@ export type Dashboard = {
   attention: { kind: 'low' | 'stale' | 'credit'; text: string; link: string; action: string }[]
   series: SeriesPoint[]
   series_compare: PeriodCompare
+  series_trend: Trend
   warehouses: WarehouseStat[]
   season: { current: string; current_label: string; next: string; next_label: string; past_value: number; past_labels: string[] }
   missing_cost_products: number
@@ -140,6 +144,7 @@ export type Report = {
   to: string
   totals: Totals
   compare: PeriodCompare
+  trend: Trend
   series: SeriesPoint[]
   top: { product: number; name: string; sku: string; units: number; revenue: number }[]
   bottom: { product: number; name: string; sku: string; units: number; stock: number }[]

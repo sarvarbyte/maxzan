@@ -1,12 +1,19 @@
 import { som } from '../format'
-import type { SeriesPoint } from '../types'
+import type { SeriesPoint, Trend } from '../types'
 
 const short = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace('.0', '')} mln` : `${Math.round(n / 1000)} ming`)
 const dayLabel = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`
 
 /** O'tgan davrga nisbatan o'zgarish chipi: yashil ▲ o'sish, qizil ▼ kamayish. */
-export function ChangeChip({ label, value }: { label: string; value: number | null | undefined }) {
-  if (value === null || value === undefined) return <span className="trend neutral">{label}: solishtirib bo'lmaydi</span>
+export function ChangeChip({ label, value, partial = false }: { label: string; value: number | null | undefined; partial?: boolean }) {
+  if (value === null || value === undefined) return <span className="trend neutral">{label ? `${label}: ` : ''}solishtirib bo'lmaydi</span>
+  if (partial)
+    return (
+      <span className="trend neutral" title="Oldingi davrning bir qismida hali savdo bo'lmagan, shuning uchun foiz haqiqiydan katta chiqadi">
+        {label} ~{value > 0 ? '+' : ''}{value}% <span aria-hidden="true">ⓘ</span>
+        <span className="sr-only">solishtirish to'liq emas</span>
+      </span>
+    )
   const cls = value > 0 ? '' : value < 0 ? 'down' : 'neutral'
   return (
     <span className={`trend ${cls}`} title={`${label} oldingi davrga nisbatan ${value >= 0 ? "o'sdi" : 'kamaydi'}`}>
@@ -17,33 +24,37 @@ export function ChangeChip({ label, value }: { label: string; value: number | nu
 }
 
 /** Tushum (to'q yashil) va foyda (och yashil) yonma-yon ustunlar + 3 kunlik o'rtacha trend chizig'i. */
-export function RevenueChart({ data, height = 180 }: { data: SeriesPoint[]; height?: number }) {
+const TREND_TEXT = { up: "o'smoqda", flat: 'barqaror', down: 'pasaymoqda' }
+const TREND_COLOR = { up: '#0b8a5f', flat: '#56655e', down: '#b45309' }
+
+export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[]; height?: number; trend?: Trend }) {
   const max = Math.max(1, ...data.map((d) => d.revenue))
   const every = Math.ceil(data.length / 10)
+  // Uzun davrda 7 kunlik, qisqasida 3 kunlik sirg'aluvchi o'rtacha: tasodifiy kunlar chiziqni buzmaydi
+  const win = data.length > 30 ? 7 : 3
   const avg = data.map((_, i) => {
-    const win = data.slice(Math.max(0, i - 2), i + 1)
-    return win.reduce((s, d) => s + d.revenue, 0) / win.length
+    const slice = data.slice(Math.max(0, i - win + 1), i + 1)
+    return slice.reduce((s, d) => s + d.revenue, 0) / slice.length
   })
   const n = data.length
   const trendPoints = avg.map((v, i) => `${((i + 0.5) / n) * 100},${100 - (v / max) * 100}`).join(' ')
-  const first = avg[0] ?? 0
-  const last = avg[n - 1] ?? 0
-  const up = last >= first
+  const direction = trend?.direction ?? 'flat'
   return (
     <div>
       <div className="legend">
         <span><i style={{ background: 'var(--green-dark)' }} /> Tushum</span>
         <span><i style={{ background: '#7cc4a6' }} /> Foyda</span>
         {n >= 3 && (
-          <span title="Tushumning 3 kunlik o'rtachasi">
-            <i className="trend-key" /> Trend: {up ? "o'smoqda" : 'pasaymoqda'}
+          <span title={`Chiziq: ${win} kunlik o'rtacha. Yo'nalish butun davr bo'yicha hisoblangan.`}>
+            <i className="trend-key" style={{ borderTopColor: TREND_COLOR[direction] }} /> Trend: <b style={{ color: TREND_COLOR[direction] }}>{TREND_TEXT[direction]}</b>
+            {trend && trend.direction !== 'flat' ? ` (${trend.pct > 0 ? '+' : ''}${trend.pct}%)` : ''}
           </span>
         )}
       </div>
       <div className="bars-wrap" style={{ height }}>
         {n >= 3 && (
           <svg className="trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={trendPoints} fill="none" stroke={up ? '#0b8a5f' : '#b45309'} strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" className="trend-path" />
+            <polyline points={trendPoints} fill="none" stroke={TREND_COLOR[direction]} strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" className="trend-path" />
           </svg>
         )}
       <div className="bars" style={{ height }} role="img" aria-label={`Kunlik tushum va foyda grafigi, ${data.length} kun. Eng yuqori tushum ${som(max)}.`}>

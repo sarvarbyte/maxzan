@@ -234,11 +234,41 @@ def pct_change(current: int, previous: int) -> int | None:
     return round((current - previous) * 100 / abs(previous))
 
 
+def series_trend(series: list[dict], key: str = "revenue") -> dict:
+    """Butun davr bo'yicha yo'nalish (eng kichik kvadratlar usuli bilan chiziqli trend).
+
+    pct: davr boshidan oxirigacha trend chizig'i necha foizga o'zgargani (o'rtacha qiymatga nisbatan).
+    3% dan kam o'zgarish "barqaror" hisoblanadi, shunda bir-ikki tasodifiy kun xulosani buzmaydi.
+    """
+    ys = [p[key] for p in series]
+    n = len(ys)
+    if n < 3 or not any(ys):
+        return {"direction": "flat", "pct": 0}
+    mean_x = (n - 1) / 2
+    mean_y = sum(ys) / n
+    slope = sum((i - mean_x) * (y - mean_y) for i, y in enumerate(ys)) / sum((i - mean_x) ** 2 for i in range(n))
+    pct = round(slope * (n - 1) * 100 / mean_y) if mean_y else 0
+    return {"direction": "up" if pct >= 3 else "down" if pct <= -3 else "flat", "pct": pct}
+
+
+def first_sale_day(shop, warehouse=None) -> date | None:
+    qs = Sale.objects.filter(shop=shop)
+    if warehouse:
+        qs = qs.filter(warehouse=warehouse)
+    first = qs.order_by("created_at").values_list("created_at", flat=True).first()
+    return timezone.localtime(first).date() if first else None
+
+
 def compare_periods(shop, start_day: date, end_day: date, warehouse=None) -> dict:
-    """Tanlangan davrni xuddi shuncha uzunlikdagi oldingi davr bilan solishtiradi."""
+    """Tanlangan davrni xuddi shuncha uzunlikdagi oldingi davr bilan solishtiradi.
+
+    partial=True: oldingi davrning bir qismida hali savdo bo'lmagan (do'kon yangi yoki tarix qisqa),
+    shuning uchun foiz o'zgarish haqiqiydan katta chiqadi.
+    """
     length = (end_day - start_day).days + 1
     prev_end = start_day - timedelta(days=1)
     prev_start = prev_end - timedelta(days=length - 1)
+    first = first_sale_day(shop, warehouse)
     cur = sales_totals(shop, _day_bounds(start_day)[0], _day_bounds(end_day)[1], warehouse)
     prev = sales_totals(shop, _day_bounds(prev_start)[0], _day_bounds(prev_end)[1], warehouse)
     return {
@@ -246,6 +276,7 @@ def compare_periods(shop, start_day: date, end_day: date, warehouse=None) -> dic
         "previous_from": prev_start.isoformat(),
         "previous_to": prev_end.isoformat(),
         "previous": prev,
+        "partial": bool(first and first > prev_start),
         "change": {k: pct_change(cur[k], prev[k]) for k in ("revenue", "profit", "units", "checks", "avg_check")},
     }
 
@@ -395,7 +426,9 @@ def dashboard(shop, warehouse=None, days=14) -> dict:
                   "watch": len(stale) - len(risky), "top": [serialize_stale(s) for s in stale[:5]]},
         "low_stock": {"count": low_total, "items": low_rows},
         "attention": attention,
-        "series": daily_series(shop, today - timedelta(days=days - 1), today, warehouse),
+        "series": (series := daily_series(shop, today - timedelta(days=days - 1), today, warehouse)),
+        # Bugungi (tugamagan) kun trendni pastga tortmasin
+        "series_trend": series_trend(series[:-1]),
         # Bugun hali tugamagan: solishtirish so'nggi to'liq kunlar bo'yicha (aks holda doim "kamaygan" chiqadi)
         "series_compare": compare_periods(shop, today - timedelta(days=days), today - timedelta(days=1), warehouse),
         "warehouses": warehouse_stats(shop),
@@ -461,7 +494,8 @@ def report(shop, start_day: date, end_day: date, warehouse=None) -> dict:
         "to": end_day.isoformat(),
         "totals": totals,
         "compare": compare_periods(shop, start_day, end_day, warehouse),
-        "series": daily_series(shop, start_day, end_day, warehouse),
+        "series": (series := daily_series(shop, start_day, end_day, warehouse)),
+        "trend": series_trend(series[:-1] if end_day == timezone.localdate() else series),
         "top": top,
         "bottom": bottom,
         "categories": categories,

@@ -174,3 +174,24 @@ def test_report_pdf_download(client, stocked, warehouse_id):
     assert "maxzan-hisobot-" in res["Content-Disposition"]
     assert res.content[:5] == b"%PDF-" and len(res.content) > 5000
     assert client.get(f"/api/reports/pdf/?from={today}&to={today.replace(day=1).replace(year=today.year - 2)}").status_code == 400
+
+
+def test_series_trend_and_partial_compare(client, stocked, warehouse_id):
+    from insights.analytics import series_trend
+
+    up = [{"revenue": v} for v in (10, 12, 11, 14, 15, 17)]
+    down = [{"revenue": v} for v in (17, 15, 16, 12, 11, 10)]
+    noisy = [{"revenue": v} for v in (10, 30, 10, 30, 10, 30, 10, 30, 10, 30, 10, 30, 10, 30, 10)]
+    assert series_trend(up)["direction"] == "up"
+    assert series_trend(down)["direction"] == "down"
+    # Oxirgi kunlar past bo'lsa ham umumiy yo'nalish tasodifiy tebranishga aldanmaydi
+    assert series_trend(noisy)["direction"] == "flat"
+
+    # Do'konning birinchi savdosi bugun: 30 kunlik oldingi davr to'liq emas
+    from django.utils import timezone
+    client.post("/api/sales/", {"warehouse": warehouse_id, "items": [{"variant": stocked["variants"][0]["id"], "quantity": 1}]},
+                format="json")
+    today = timezone.localdate()
+    rep = client.get(f"/api/reports/?from={today}&to={today}").data
+    assert rep["compare"]["partial"] is True
+    assert set(rep["trend"]) == {"direction", "pct"}

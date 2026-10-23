@@ -5,6 +5,7 @@ import { ChipsInput } from '../components/ChipsInput'
 import { axes, num, SEASONS, som } from '../format'
 import { useApi } from '../hooks'
 import type { Category, Product, Variant, Warehouse } from '../types'
+import { useToast } from '../components/Toast'
 
 const COLOR_SUGGESTIONS = ['Oq', 'Qora', "Ko'k", 'Kulrang', 'Qizil', 'Jigarrang', 'Bej', 'Yashil']
 const SIZE_PRESETS: { label: string; sizes: string[] }[] = [
@@ -20,6 +21,7 @@ export function ProductFormPage() {
   const { id } = useParams()
   const editing = Boolean(id)
   const navigate = useNavigate()
+  const toast = useToast()
   const categories = useApi<Category[]>('/categories/')
   const warehouses = useApi<Warehouse[]>('/warehouses/')
 
@@ -29,7 +31,7 @@ export function ProductFormPage() {
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [existing, setExisting] = useState<Variant[]>([])
   const [qty, setQty] = useState<Record<string, string>>({})
-  const [warehouse, setWarehouse] = useState<number | null>(null)
+  const [chosenWarehouse, setWarehouse] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -53,9 +55,8 @@ export function ProductFormPage() {
     }, (e) => setError(e.message))
   }, [id])
 
-  useEffect(() => {
-    if (warehouses.data && warehouse === null) setWarehouse(warehouses.data.find((w) => w.is_default)?.id ?? warehouses.data[0]?.id ?? null)
-  }, [warehouses.data, warehouse])
+  // Tanlanmagan bo'lsa asosiy ombor ishlatiladi (holatga yozmasdan, renderda hisoblanadi).
+  const warehouse = chosenWarehouse ?? warehouses.data?.find((w) => w.is_default)?.id ?? warehouses.data?.[0]?.id ?? null
 
   const rows = colors.length ? colors : ['']
   const cols = sizes.length ? sizes : ['']
@@ -105,6 +106,7 @@ export function ProductFormPage() {
           .filter((i) => i.quantity > 0)
         await api('/receipts/', { method: 'POST', body: { warehouse, items, note: 'Boshlang\'ich qoldiq' } })
       }
+      toast(editing ? 'Tovar yangilandi' : `"${product.name}" qo'shildi`)
       navigate(`/tovarlar/${product.id}`)
     } catch (err) {
       setError((err as Error).message)

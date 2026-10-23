@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon'
 import { axes, date, num, som } from '../format'
 import { useApi } from '../hooks'
 import type { Page, Product, Receipt, Warehouse } from '../types'
+import { useToast } from '../components/Toast'
 
 export function ReceiptsPage() {
   const { data, loading, error } = useApi<Page<Receipt>>('/receipts/')
@@ -56,10 +57,7 @@ function ProductPicker({ onPick }: { onPick: (p: Product) => void }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Product[]>([])
   useEffect(() => {
-    if (!q.trim()) {
-      setResults([])
-      return
-    }
+    if (!q.trim()) return
     const t = setTimeout(() => {
       api<Page<Product>>(`/products/?search=${encodeURIComponent(q)}`).then((r) => setResults(r.results.slice(0, 8)))
     }, 250)
@@ -69,7 +67,7 @@ function ProductPicker({ onPick }: { onPick: (p: Product) => void }) {
   return (
     <div style={{ position: 'relative' }}>
       <input className="input" type="search" placeholder="Tovar nomi, artikul yoki shtrix-kod" value={q} onChange={(e) => setQ(e.target.value)} />
-      {results.length > 0 && (
+      {q.trim() && results.length > 0 && (
         <ul className="list card" style={{ position: 'absolute', zIndex: 5, left: 0, right: 0, top: 48, padding: '4px 14px' }}>
           {results.map((p) => (
             <li key={p.id} style={{ cursor: 'pointer' }} onClick={() => { onPick(p); setQ('') }}>
@@ -87,18 +85,18 @@ function ProductPicker({ onPick }: { onPick: (p: Product) => void }) {
 
 export function ReceiptFormPage() {
   const navigate = useNavigate()
+  const toast = useToast()
   const [params] = useSearchParams()
   const warehouses = useApi<Warehouse[]>('/warehouses/')
-  const [warehouse, setWarehouse] = useState<number | null>(null)
+  const [chosenWarehouse, setWarehouse] = useState<number | null>(null)
   const [supplier, setSupplier] = useState('')
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<Line[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (warehouses.data && warehouse === null) setWarehouse(warehouses.data.find((w) => w.is_default)?.id ?? warehouses.data[0]?.id ?? null)
-  }, [warehouses.data, warehouse])
+  // Tanlanmagan bo'lsa asosiy ombor ishlatiladi (holatga yozmasdan, renderda hisoblanadi).
+  const warehouse = chosenWarehouse ?? warehouses.data?.find((w) => w.is_default)?.id ?? warehouses.data?.[0]?.id ?? null
 
   const addProduct = (p: Product) =>
     setLines((ls) => (ls.some((l) => l.product.id === p.id) ? ls : [...ls, { product: p, qty: {}, unit_cost: p.cost_price }]))
@@ -126,6 +124,7 @@ export function ReceiptFormPage() {
     setError(null)
     try {
       await api('/receipts/', { method: 'POST', body: { warehouse, supplier, note, items } })
+      toast(`Kirim saqlandi: ${num(totalQty)} dona`)
       navigate(lines.length === 1 ? `/tovarlar/${lines[0].product.id}` : '/kirim')
     } catch (err) {
       setError((err as Error).message)

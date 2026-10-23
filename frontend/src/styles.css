@@ -55,7 +55,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .sidebar-foot b { display: block; color: #fff; }
 .sidebar-foot button { margin-top: 8px; background: none; border: 0; color: #9fc4b5; padding: 0; cursor: pointer; }
 
-.main { margin-left: var(--sidebar); padding: 28px 32px 48px; max-width: 1280px; }
+.main { margin-left: var(--sidebar); padding: 28px clamp(20px, 2.4vw, 40px) 48px; }
 .topbar { display: none; }
 .bottom-nav { display: none; }
 
@@ -544,8 +544,10 @@ a.card:hover, .card.hoverable:hover, .attention-item:hover, .tile:hover { box-sh
 /* Ro'yxatlar yuklanayotganda matn o'rniga skelet ko'rinadi (matn ekran o'quvchilari uchun qoladi) */
 .loading { color: transparent; min-height: 180px; border-radius: var(--radius); background: linear-gradient(90deg, #eceff0 0px, #f6f8f7 160px, #eceff0 320px); background-size: 800px 100%; animation: shimmer 1.3s linear infinite; padding: 0 !important; }
 .auth-hero .logo { margin-bottom: 8px; }
-.auth-form .card { animation: rise 0.5s var(--ease) both; }
-.auth-hero > * { animation: rise 0.6s var(--ease) both; }
+.auth-form .card { animation: slide-up 0.5s var(--ease) both; }
+.auth-hero > * { animation: slide-up 0.6s var(--ease) both; }
+/* Shaffoflikni o'zgartirmaydi: birinchi ko'rinish (LCP) kechikmasin */
+@keyframes slide-up { from { transform: translateY(14px); } to { transform: none; } }
 .auth-hero > *:nth-child(2) { animation-delay: 0.08s; }
 .auth-hero > *:nth-child(3) { animation-delay: 0.16s; }
 .sidebar-foot .pro-row span { display: inline; color: inherit; }
@@ -553,3 +555,81 @@ a.card:hover, .card.hoverable:hover, .attention-item:hover, .tile:hover { box-sh
 .sidebar-foot .pro-row b { display: inline; }
 .crumbs a, p a, .sub a { text-decoration: underline; text-underline-offset: 2px; }
 .months button.taken { opacity: 1; color: #56655e; background: #fff; border-style: dashed; }
+
+/* ======================================================================
+   v4: butun ekranni egallash, jozibador bosh sahifa, mikro-animatsiyalar
+   ====================================================================== */
+/* Kontent butun kenglikni egallaydi; juda keng ekranlarda (2K/4K) markazda turadi */
+.page, .desk-top { max-width: 1840px; margin-left: auto; margin-right: auto; }
+.desk-top { margin-top: -8px; margin-bottom: 22px; }
+@media (min-width: 1600px) {
+  .grid-main { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+  .kpi .value { font-size: 30px; }
+}
+
+/* Salomlashuv banneri */
+.hero { position: relative; overflow: hidden; border-radius: 22px; padding: 28px 32px; margin-bottom: 18px; color: #fff;
+  background: radial-gradient(1200px 400px at 85% -20%, rgba(46, 204, 138, 0.35), transparent 60%), linear-gradient(120deg, #12372a 0%, #0b5a43 55%, #087f5b 100%);
+  box-shadow: 0 18px 40px rgba(18, 55, 42, 0.25); display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+.hero h1 { font-size: 28px; color: #fff; letter-spacing: -0.02em; }
+.hero p { color: #cfe9de; margin: 8px 0 0; font-size: 15px; }
+.hero .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; margin: 14px 0 2px; font-variant-numeric: tabular-nums; }
+.hero .actions { margin-top: 18px; }
+.hero .btn { border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1); color: #fff; backdrop-filter: blur(4px); }
+.hero .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.4); }
+.hero .btn-primary { background: #fff; color: var(--green-dark); border-color: #fff; }
+.hero .btn-primary:hover:not(:disabled) { background: #ecfbf3; color: var(--green-dark); }
+.hero .store-select { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); color: #cfe9de; }
+.hero .store-select select { color: #fff; }
+.hero .store-select option { color: var(--text); }
+.hero-art { position: relative; height: 170px; }
+.hero-spark { position: absolute; inset: auto 0 0 0; height: 110px; }
+.cube { position: absolute; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.25)); animation: float 6s ease-in-out infinite; }
+.cube.c2 { animation-duration: 7.5s; animation-delay: -2s; opacity: 0.85; }
+.cube.c3 { animation-duration: 9s; animation-delay: -4s; opacity: 0.6; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-12px) rotate(3deg); } }
+.hero-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); font-size: 13px; font-weight: 600; }
+@media (max-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding: 22px; border-radius: 18px; }
+  .hero-art { display: none; }
+  .hero h1 { font-size: 22px; }
+  .hero .big { font-size: 30px; }
+}
+
+/* Sparkline (kichik trend chizig'i) */
+.spark-path { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: draw 1.4s var(--ease) 0.2s forwards; }
+.spark-area { opacity: 0; animation: fade 0.8s ease 0.9s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.kpi-spark { height: 36px; margin-top: 8px; }
+
+/* KPI ikonkasi kartaga kursor kelganda "sakraydi" */
+.kpi .kpi-icon { transition: transform 0.3s var(--ease); }
+.kpi:hover .kpi-icon { transform: translateY(-3px) rotate(-6deg) scale(1.06); }
+.card.kpi { position: relative; overflow: hidden; }
+.card.kpi::after { content: ''; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 30%, rgba(46, 204, 138, 0.08) 50%, transparent 70%); transform: translateX(-100%); transition: transform 0.8s var(--ease); pointer-events: none; }
+.card.kpi:hover::after { transform: translateX(100%); }
+
+/* Grafik ustuniga kursor kelganda ajralib turadi + maslahat oynasi */
+.bar-group { position: relative; }
+.bar-group:hover .bar { filter: brightness(1.15); }
+.bar-group .tip { position: absolute; bottom: calc(100% - 8px); left: 50%; transform: translate(-50%, 6px); opacity: 0; pointer-events: none; background: var(--green-dark); color: #fff; font-size: 12px; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transition: opacity 0.15s, transform 0.15s; z-index: 3; box-shadow: var(--shadow-hover); }
+.bar-group:hover .tip, .bar-group:focus-within .tip { opacity: 1; transform: translate(-50%, 0); }
+
+/* Toast xabarlar */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: 10px; }
+.toast { display: flex; align-items: center; gap: 10px; background: var(--green-dark); color: #fff; padding: 12px 16px; border-radius: 14px; box-shadow: var(--shadow-hover); min-width: 260px; max-width: 380px; animation: toast-in 0.35s var(--ease) both; }
+.toast.error { background: var(--danger-text); }
+.toast .ico { width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); display: grid; place-items: center; flex-shrink: 0; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (max-width: 860px) { .toasts { left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); } .toast { max-width: none; } }
+
+/* Chizilib chiqadigan "tasdiq" belgisi */
+.check-draw circle { stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw 0.6s var(--ease) forwards; }
+.check-draw path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw 0.4s var(--ease) 0.45s forwards; }
+
+/* Savatdagi son o'zgarganda "sakraydi" */
+.bump { display: inline-block; animation: pop 0.35s var(--ease); }
+
+/* Menyu: kursor kelganda ikonka siljiydi */
+.nav-link svg { transition: transform 0.2s var(--ease); }
+.nav-link:hover svg { transform: translateX(2px); }

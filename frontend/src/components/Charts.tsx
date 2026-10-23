@@ -21,6 +21,7 @@ export function RevenueChart({ data, height = 180 }: { data: SeriesPoint[]; heig
               <div className="bar" style={{ height: `${(d.revenue / max) * 100}%`, background: 'var(--green-dark)' }} />
               <div className="bar" style={{ height: `${(Math.max(d.profit, 0) / max) * 100}%`, background: '#7cc4a6' }} />
             </div>
+            <span className="tip" aria-hidden="true">{dayLabel(d.date)} · tushum {short(d.revenue)} · foyda {short(d.profit)}</span>
             <span className="bar-label">{i % every === 0 || i === data.length - 1 ? dayLabel(d.date) : ''}</span>
           </div>
         ))}

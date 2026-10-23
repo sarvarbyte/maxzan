@@ -27,10 +27,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(0)
 
   useEffect(() => {
-    if (q.trim().length < 2) {
-      setProducts([])
-      return
-    }
+    if (q.trim().length < 2) return
     const t = setTimeout(() => {
       api<Page<Product>>(`/products/?search=${encodeURIComponent(q)}&page_size=6`).then((r) => setProducts(r.results), () => {})
     }, 200)
@@ -40,7 +37,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const needle = q.trim().toLowerCase()
   const items: Item[] = [
     ...PAGES.filter((p) => !needle || p.label.toLowerCase().includes(needle)),
-    ...products.map((p) => ({
+    ...(needle.length >= 2 ? products : []).map((p) => ({
       key: `t-${p.id}`,
       label: p.name,
       hint: `${p.sku} · ${p.total_stock} dona`,

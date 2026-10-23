@@ -4,7 +4,9 @@ import { RevenueChart } from '../components/Charts'
 import { Donut } from '../components/Donut'
 import { Icon } from '../components/Icon'
 import { StoreSelect } from '../components/Layout'
+import { LogoMark } from '../components/Logo'
 import { CountUp, PageSkeleton } from '../components/Motion'
+import { Sparkline } from '../components/Sparkline'
 import { RiskBadge } from '../components/StatusBadge'
 import { date, initials, longDate, num, som } from '../format'
 import { useApi } from '../hooks'
@@ -22,6 +24,13 @@ const short = (n: number) =>
   n >= 1e9 ? `${(n / 1e9).toFixed(1).replace('.0', '').replace('.', ',')} mlrd`
     : n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.0', '').replace('.', ',')} mln`
       : num(n)
+
+function greeting(h = new Date().getHours()) {
+  if (h >= 5 && h < 11) return 'Xayrli tong'
+  if (h >= 11 && h < 17) return 'Xayrli kun'
+  if (h >= 17 && h < 22) return 'Xayrli kech'
+  return 'Xayrli tun'
+}
 
 function Trend({ value }: { value: number | null }) {
   if (value === null) return null
@@ -42,17 +51,33 @@ export function DashboardPage() {
 
   return (
     <>
-      <div className="page-head">
+      <section className="hero" aria-labelledby="hero-h">
         <div>
-          <h1>Bosh sahifa</h1>
-          <p>Do'koningizning bugungi holati · {longDate()}</p>
+          <span className="hero-chip"><Icon name="clock" size={14} /> {longDate()}</span>
+          <h1 id="hero-h" style={{ marginTop: 12 }}>{greeting()}, {user?.full_name || 'do\'kon egasi'}!</h1>
+          <p>Do'koningizning bugungi holati</p>
+          {data && (
+            <>
+              <div className="big"><CountUp value={data.today.revenue} format={som} /></div>
+              <p style={{ marginTop: 0 }}>
+                bugungi tushum · {data.today.checks} ta chek
+                {data.today.revenue_change !== null && ` · kechagidan ${data.today.revenue_change >= 0 ? '+' : ''}${data.today.revenue_change}%`}
+              </p>
+            </>
+          )}
+          <div className="actions">
+            <Link className="btn btn-primary" to="/savdo"><Icon name="cart" size={18} /> Savdo qilish</Link>
+            <Link className="btn" to="/kirim/yangi"><Icon name="inbox" size={18} /> Kirim</Link>
+            <StoreSelect />
+          </div>
         </div>
-        <div className="actions">
-          <StoreSelect />
-          <Link className="btn" to="/kirim/yangi"><Icon name="inbox" size={18} /> Kirim</Link>
-          <Link className="btn btn-primary" to="/savdo"><Icon name="cart" size={18} /> Savdo</Link>
+        <div className="hero-art" aria-hidden="true">
+          <span className="cube" style={{ right: '8%', top: 0 }}><LogoMark size={92} /></span>
+          <span className="cube c2" style={{ right: '42%', top: 20 }}><LogoMark size={58} /></span>
+          <span className="cube c3" style={{ right: '28%', top: -6 }}><LogoMark size={40} /></span>
+          {data && <div className="hero-spark"><Sparkline values={data.series.map((d) => d.revenue)} color="#7FE7B8" height={110} /></div>}
         </div>
-      </div>
+      </section>
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {!data && !error && <PageSkeleton />}
 
@@ -100,6 +125,7 @@ export function DashboardPage() {
                 <Trend value={data.today.revenue_change} />
                 <small className="sub">{data.today.checks} ta chek</small>
               </span>
+              <div className="kpi-spark"><Sparkline values={data.series.map((d) => d.revenue)} color="#087F5B" label="14 kunlik tushum trendi" /></div>
             </div>
             <div className="card kpi">
               <div className="kpi-icon" aria-hidden="true"><Icon name="wallet" /></div>
@@ -108,6 +134,7 @@ export function DashboardPage() {
               <small className="sub">
                 {data.missing_cost_products > 0 ? `${data.missing_cost_products} ta tovarda tannarx yo'q` : `o'rtacha chek ${som(data.today.avg_check)}`}
               </small>
+              <div className="kpi-spark"><Sparkline values={data.series.map((d) => d.profit)} color="#2ECC8A" label="14 kunlik foyda trendi" /></div>
             </div>
             <Link to="/astatka" className="card kpi" style={{ color: 'inherit' }}>
               <div className="kpi-icon red" aria-hidden="true"><Icon name="alert" /></div>

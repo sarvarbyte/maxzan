@@ -7,12 +7,13 @@ import { axes, date, num, som } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
 import type { Dashboard, Page, Product, StaleResponse, Transfer } from '../types'
+import { useToast } from '../components/Toast'
 
 function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Product[]>([])
   useEffect(() => {
-    if (!q.trim()) return setResults([])
+    if (!q.trim()) return
     const t = setTimeout(() => {
       api<Page<Product>>(`/products/?search=${encodeURIComponent(q)}`).then((r) => setResults(r.results.slice(0, 8)))
     }, 250)
@@ -21,7 +22,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   return (
     <div style={{ position: 'relative' }}>
       <input className="input" type="search" aria-label="Ko'chiriladigan tovarni qidirish" placeholder="Qaysi tovarni ko'chirasiz? Nom yoki artikul" value={q} onChange={(e) => setQ(e.target.value)} />
-      {results.length > 0 && (
+      {q.trim() && results.length > 0 && (
         <ul className="list card" style={{ position: 'absolute', zIndex: 5, left: 0, right: 0, top: 48, padding: '4px 14px' }}>
           {results.map((p) => (
             <li key={p.id} style={{ cursor: 'pointer' }} onClick={() => { onPick(p); setQ('') }}>
@@ -143,6 +144,7 @@ function TransferForm({ initialProduct, onDone, onClose }: { initialProduct: num
 }
 
 export function WarehousesPage() {
+  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const store = useStore()
   const dash = useApi<Dashboard>('/dashboard/?days=7')
@@ -231,7 +233,7 @@ export function WarehousesPage() {
         <TransferForm
           initialProduct={Number(params.get('product')) || null}
           onClose={() => { setOpen(false); setParams({}) }}
-          onDone={() => { setOpen(false); setParams({}); transfers.reload(); dash.reload(); stale.reload() }}
+          onDone={() => { setOpen(false); setParams({}); transfers.reload(); dash.reload(); stale.reload(); toast("Ko'chirish saqlandi") }}
         />
       )}
     </>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
@@ -8,6 +8,7 @@ import { date, initials, num, som } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
 import type { RiskLevel, StaleItem, StaleResponse } from '../types'
+import { useToast } from '../components/Toast'
 
 const TABS: { value: RiskLevel | ''; label: string }[] = [
   { value: '', label: 'Hammasi' },
@@ -17,15 +18,17 @@ const TABS: { value: RiskLevel | ''; label: string }[] = [
 ]
 
 function WhyPanel({ item, onApplied }: { item: StaleItem; onApplied: () => void }) {
+  const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  useEffect(() => setMsg(null), [item.product])
 
   async function discount(value: number) {
     setBusy(true)
     try {
       await api('/stale/discount/', { method: 'POST', body: { product: item.product, discount: value } })
+      const text = value ? `${item.name}: ${value}% chegirma qo'yildi` : `${item.name}: chegirma olib tashlandi`
       setMsg(value ? `${value}% chegirma qo'yildi. Kassada yangi narx bilan sotiladi.` : 'Chegirma olib tashlandi.')
+      toast(text)
       onApplied()
     } catch (e) {
       setMsg((e as Error).message)
@@ -180,7 +183,7 @@ export function StalePage() {
                 </table>
               </div>
             </div>
-            {selected && <WhyPanel item={selected} onApplied={reload} />}
+            {selected && <WhyPanel key={selected.product} item={selected} onApplied={reload} />}
           </div>
         </>
       )}

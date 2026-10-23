@@ -117,7 +117,6 @@ export function Layout() {
   // Sahifa almashganda tepaga chiqamiz va sarlavhani o'zgartiramiz.
   useEffect(() => {
     window.scrollTo({ top: 0 })
-    setSheet(false)
     const item = [...MAIN, SETTINGS].find((n) => (n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)))
     document.title = item ? `${item.label} · Maxzan` : 'Maxzan'
   }, [location.pathname])
@@ -161,7 +160,7 @@ export function Layout() {
       </aside>
 
       <header className="topbar">
-        <Link to="/" aria-label="Bosh sahifa"><Logo size={30} light /></Link>
+        <Link to="/" aria-label="Maxzan, bosh sahifa"><Logo size={30} light /></Link>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <button className="icon-round" style={{ background: 'transparent', borderColor: 'rgba(255,255,255,.18)', color: '#fff', width: 40, height: 40 }} aria-label="Qidirish" onClick={() => setPalette(true)}>
             <Icon name="search" size={18} />
@@ -193,7 +192,7 @@ export function Layout() {
 
       <nav className="bottom-nav" aria-label="Pastki menyu">
         {MAIN.filter((n) => MOBILE.includes(n.to)).map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end}>
+          <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setSheet(false)}>
             <Icon name={n.icon} size={22} />
             {n.label === 'Bosh sahifa' ? 'Bosh' : n.label}
             {n.badge && staleCount ? <em className="nav-badge" aria-hidden="true">{staleCount}</em> : null}
@@ -209,7 +208,7 @@ export function Layout() {
         <div className="sheet-backdrop" onClick={() => setSheet(false)}>
           <div className="sheet" id="more-sheet" role="dialog" aria-label="Boshqa bo'limlar" onClick={(e) => e.stopPropagation()}>
             {[...MAIN, SETTINGS].filter((n) => !MOBILE.includes(n.to)).map((n) => (
-              <NavLink key={n.to} to={n.to} className="sheet-link">
+              <NavLink key={n.to} to={n.to} className="sheet-link" onClick={() => setSheet(false)}>
                 <Icon name={n.icon} /> {n.label}
               </NavLink>
             ))}

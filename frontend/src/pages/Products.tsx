@@ -124,7 +124,7 @@ export function ProductsPage() {
                     <th className="num">Qoldiq</th>
                     <th className="num">Sotish narxi</th>
                     <th>Holat</th>
-                    <th />
+                    <th><span className="sr-only">Variantlar</span></th>
                   </tr>
                 </thead>
                 <tbody>

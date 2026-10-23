@@ -1,0 +1,3 @@
+# Kirish sahifasi ochiq; ichki sahifalar faqat tizimga kirgandan keyin ko'riladi.
+User-agent: *
+Allow: /

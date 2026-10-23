@@ -6,6 +6,7 @@ import { useApi } from '../hooks'
 import { Icon } from '../components/Icon'
 import { useStore } from '../store'
 import type { Category, SeasonKey, Shop, Warehouse } from '../types'
+import { useToast } from '../components/Toast'
 
 function SimpleList<T extends { id: number; name: string }>({ title, path, placeholder, extra, onChange }: { title: string; path: string; placeholder: string; extra?: (item: T) => string | null; onChange?: () => void }) {
   const { data, reload } = useApi<T[]>(path)
@@ -68,6 +69,7 @@ const SEASONS: { key: SeasonKey; label: string; icon: string }[] = [
 const MONTHS = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek']
 
 function ShopSettings() {
+  const toast = useToast()
   const { user, refresh } = useAuth()
   const [form, setForm] = useState<Shop | null>(user?.shop ?? null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -101,6 +103,7 @@ function ShopSettings() {
       })
       await refresh()
       setMsg({ ok: true, text: 'Saqlandi.' })
+      toast('Sozlamalar saqlandi')
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message })
     } finally {

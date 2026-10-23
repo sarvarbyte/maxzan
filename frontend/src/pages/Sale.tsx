@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
 import { Modal } from '../components/Modal'
@@ -6,6 +6,7 @@ import { axes, initials, som, variantLabel } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
 import type { Category, Page, Payment, Product, Sale, Variant } from '../types'
+import { CheckDraw } from '../components/CheckDraw'
 
 type Line = { product: Product; variant: Variant; quantity: number; price: number }
 
@@ -82,8 +83,6 @@ export function SalePage() {
   const store = useStore()
   const warehouse = store.selected ?? store.warehouses.find((w) => w.is_default)?.id ?? store.warehouses[0]?.id
   const categories = useApi<Category[]>('/categories/')
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<number | null>(null)
   const [picking, setPicking] = useState<Product | null>(null)
@@ -96,14 +95,10 @@ export function SalePage() {
   const [done, setDone] = useState<Sale | null>(null)
   const [showCart, setShowCart] = useState(false)
 
-  const load = () => {
-    setLoading(true)
-    api<Page<Product>>('/products/?page_size=500').then((r) => {
-      setProducts(r.results)
-      setLoading(false)
-    })
-  }
-  useEffect(load, [])
+  const catalog = useApi<Page<Product>>('/products/?page_size=500')
+  const products = useMemo(() => catalog.data?.results ?? [], [catalog.data])
+  const loading = !catalog.data
+  const load = catalog.reload
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -230,7 +225,7 @@ export function SalePage() {
 
         <div className="card cart">
           <div className="card-head">
-            <h2 aria-live="polite">Savat · {units} ta</h2>
+            <h2 aria-live="polite">Savat · <span key={units} className="bump">{units}</span> ta</h2>
             {showCart && <button className="link-btn" onClick={() => setShowCart(false)}>← Tovarlar</button>}
           </div>
           {cart.length === 0 && <p className="sub">Savat bo'sh. Chapdan tovar tanlang.</p>}
@@ -295,7 +290,7 @@ export function SalePage() {
 
       {done && (
         <Modal onClose={() => setDone(null)} className="success" labelledBy="done-h">
-            <div className="ico" aria-hidden="true"><Icon name="check" size={28} /></div>
+            <div style={{ display: 'grid', placeItems: 'center', marginBottom: 8 }}><CheckDraw /></div>
             <h3 id="done-h" role="status">Savdo saqlandi · chek #{done.id}</h3>
             <p className="sub">{done.payment_label}{done.customer_name && ` · ${done.customer_name}`}</p>
             <ul className="list" style={{ textAlign: 'left' }}>

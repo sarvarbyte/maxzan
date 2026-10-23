@@ -1,7 +1,8 @@
-import { StrictMode, type ReactNode } from 'react'
+import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { AuthProvider, useAuth } from './auth'
+import { AuthProvider } from './auth'
+import { GuestOnly, RequireAuth } from './components/Guards'
 import { Layout } from './components/Layout'
 import { LoginPage, RegisterPage } from './pages/Auth'
 import { DashboardPage } from './pages/Dashboard'
@@ -15,31 +16,13 @@ import { SettingsPage } from './pages/Settings'
 import { StalePage } from './pages/Stale'
 import { WarehousesPage } from './pages/Warehouses'
 import { StoreProvider } from './store'
+import { ToastProvider } from './components/Toast'
 import './styles.css'
-
-function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading, offline, retry } = useAuth()
-  if (loading) return <div className="loading" style={{ padding: 24 }}>Yuklanmoqda…</div>
-  if (offline)
-    return (
-      <div className="empty" style={{ paddingTop: 80 }}>
-        <b>Server bilan bog'lanib bo'lmadi</b>
-        <p>{offline}</p>
-        <button className="btn btn-primary" onClick={retry}>Qayta urinish</button>
-      </div>
-    )
-  return user ? children : <Navigate to="/kirish" replace />
-}
-
-function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
-  if (loading) return null
-  return user ? <Navigate to="/" replace /> : children
-}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
+      <ToastProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/kirish" element={<GuestOnly><LoginPage /></GuestOnly>} />
@@ -61,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
           </Route>
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   </StrictMode>,
 )

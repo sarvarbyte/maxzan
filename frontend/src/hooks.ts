@@ -1,28 +1,43 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 
-/** GET so'rovini yuklaydi; deps o'zgarsa qayta yuklaydi. */
-export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(Boolean(path))
+type State<T> = { path: string | null; data: T | null; error: string | null }
 
-  const load = useCallback(async () => {
-    if (!path) return
-    setLoading(true)
-    setError(null)
-    try {
-      setData(await api<T>(path))
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setLoading(false)
-    }
-  }, [path])
+/**
+ * GET so'rovini yuklaydi; `path` o'zgarsa qayta yuklaydi.
+ * Yangi so'rov paytida eski ma'lumot ko'rinib turadi (ekran "sakramaydi").
+ */
+export function useApi<T>(path: string | null) {
+  const [state, setState] = useState<State<T>>({ path: null, data: null, error: null })
+  const [reloading, setReloading] = useState(false)
+
+  const fetchInto = useCallback(
+    (p: string) =>
+      api<T>(p).then(
+        (data) => setState({ path: p, data, error: null }),
+        (e) => setState((s) => ({ path: p, data: s.data, error: (e as Error).message })),
+      ),
+    [],
+  )
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (path) fetchInto(path)
+  }, [path, fetchInto])
 
-  return { data, error, loading, reload: load, setData }
+  const reload = useCallback(async () => {
+    if (!path) return
+    setReloading(true)
+    await fetchInto(path)
+    setReloading(false)
+  }, [path, fetchInto])
+
+  const setData = useCallback((data: T) => setState((s) => ({ ...s, data })), [])
+
+  return {
+    data: state.data,
+    error: state.path === path ? state.error : null,
+    loading: Boolean(path) && (state.path !== path || reloading),
+    reload,
+    setData,
+  }
 }

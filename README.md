@@ -65,10 +65,13 @@ npm run dev
 
 ```bash
 cd backend && uv run pytest        # 25 ta API testi
-cd frontend && npm run build       # TypeScript tekshiruvi + build
+cd frontend && npm run check       # TypeScript (strict) + lint + 7 ta unit test
+cd frontend && npm run build && npm run preview   # production build: http://localhost:4173
 ```
 
 Postgres bilan sinash: `DATABASE_URL=postgres://maxzan:maxzan@localhost:5432/maxzan uv run pytest`.
+
+Sifat baholashi (ISO/IEC 25010, WCAG 2.1 AA, Lighthouse, Nielsen, OWASP): [docs/baholash.md](docs/baholash.md)
 
 ## Nima bor
 

@@ -28,10 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  const loadMe = useCallback(() => {
+  // Faqat asinxron holat o'zgaradi; boshlang'ich "loading" useState'da beriladi.
+  const fetchMe = useCallback(() => {
     if (!tokens.access) return
-    setLoading(true)
-    setOffline(null)
     api<User>('/auth/me/')
       .then(setUser)
       .catch((e) => {
@@ -43,8 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(logout)
-    loadMe()
-  }, [logout, loadMe])
+    fetchMe()
+  }, [logout, fetchMe])
+
+  const loadMe = () => {
+    setLoading(true)
+    setOffline(null)
+    fetchMe()
+  }
 
   const accept = (data: AuthResponse) => {
     tokens.set(data.access, data.refresh)

@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-
-export const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+import { reducedMotion } from '../motion'
 
 /** Raqamni 0 dan qiymatgacha silliq sanaydi (harakat kamaytirilgan bo'lsa darhol ko'rsatadi). */
 export function CountUp({ value, format = (n) => String(n), duration = 900 }: { value: number; format?: (n: number) => string; duration?: number }) {
-  const [shown, setShown] = useState(reducedMotion() ? value : 0)
+  const still = reducedMotion()
+  const [animated, setShown] = useState(0)
   const from = useRef(0)
+  const shown = still ? value : animated
 
   useEffect(() => {
-    if (reducedMotion()) {
-      setShown(value)
-      return
-    }
+    if (still) return
     const start = performance.now()
     const begin = from.current
     let raf = 0
@@ -25,7 +22,7 @@ export function CountUp({ value, format = (n) => String(n), duration = 900 }: { 
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [value, duration])
+  }, [value, duration, still])
 
   // Ekran o'quvchilari uchun yakuniy qiymat darhol beriladi.
   return (

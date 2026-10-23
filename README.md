@@ -64,7 +64,7 @@ npm run dev
 ## Testlar
 
 ```bash
-cd backend && uv run pytest        # 34 ta API testi (AI soxta server bilan sinaladi)
+cd backend && uv run pytest        # 35 ta API testi (AI soxta server bilan sinaladi)
 cd frontend && npm run check       # TypeScript (strict) + lint + 7 ta unit test
 cd frontend && npm run build && npm run preview   # production build: http://localhost:4173
 ```
@@ -133,7 +133,7 @@ Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga y
 ## Aqlli tavsiyalar (AI)
 
 Tekin AI API'lar bilan ishlaydi. Navbat bilan zaxira: **Groq → Gemini → OpenRouter → qoidaga asoslangan tavsiya**.
-Provayder "band" (429/5xx) yoki 8 soniyada javob bermasa, keyingisiga o'tiladi va u 90 soniya chetlab o'tiladi.
+Model "band" (429/5xx) yoki 8 soniyada javob bermasa, boshqa model yoki provayderga o'tiladi; band model 90 soniya chetlab o'tiladi.
 
 Ulash: `backend/.env` fayliga bitta yoki bir nechta kalit yozing va ilovani qayta oching.
 
@@ -141,8 +141,12 @@ Ulash: `backend/.env` fayliga bitta yoki bir nechta kalit yozing va ilovani qayt
 GROQ_API_KEY=...        # console.groq.com
 GEMINI_API_KEY=...      # aistudio.google.com
 OPENROUTER_API_KEY=...  # openrouter.ai
-# Model nomlari o'zgarsa: GROQ_MODEL, GEMINI_MODEL, OPENROUTER_MODEL
+# Ixtiyoriy: o'z modelingizni birinchi o'ringa qo'yish: GROQ_MODEL, GEMINI_MODEL, OPENROUTER_MODEL
 ```
+
+Model nomlari tez-tez o'zgaradi, shuning uchun har provayderda bir nechta model bor (`config/settings.py`).
+Model yo'qolsa (404) keyingisi sinaladi, ro'yxat tugasa provayderning `/models` ro'yxatidan mosi avtomatik topiladi.
+Bitta model band bo'lsa (429/503), shu provayderning boshqa modeli sinaladi, keyin navbatdagi provayderga o'tiladi.
 
 | Imkoniyat | Qayerda | AI bo'lmasa |
 |---|---|---|

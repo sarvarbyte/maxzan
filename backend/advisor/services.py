@@ -5,6 +5,7 @@ Har bir funksiya AI ishlamasa ham natija qaytaradi (qoidaga asoslangan zaxira).
 
 import logging
 import math
+import re
 import threading
 from datetime import timedelta
 
@@ -27,8 +28,20 @@ log = logging.getLogger(__name__)
 SYSTEM_UZ = (
     "Sen Maxzan tizimidagi do'kon maslahatchisisan. O'zbekistondagi kichik kiyim, oyoq kiyim va sumka "
     "do'koni egasiga yordam berasan. Faqat o'zbek tilida, lotin yozuvida, sodda va aniq yoz. "
-    "Faqat berilgan raqamlarga tayan, raqam to'qima. Pul miqdorini so'mda yoz."
+    "Faqat berilgan raqamlarga tayan, raqam to'qima. Pul miqdorini so'mda yoz. "
+    "Atamalar: 'tushum' (daromad emas), 'foyda', 'qoldiq', 'chek', 'dona'. "
+    "Markdown (**, #), emoji va jadval ishlatma; ro'yxat kerak bo'lsa har qatorni '- ' bilan boshla."
 )
+
+
+def _clean(text: str) -> str:
+    """Model baribir markdown yoki raqamlash qo'shsa, tozalaymiz."""
+    text = text.replace("**", "").replace("__", "")
+    text = re.sub(r"^\s*#+\s*", "", text, flags=re.M)
+    return re.sub(r"^\s*\d+[.)]\s+", "", text.strip()) if "\n" not in text.strip() else text.strip()
+
+
+RISK_UZ = {"high": "yuqori", "medium": "o'rtacha", "watch": "kuzatish"}
 LEAD_DAYS = 14  # yetkazib beruvchidan tovar kelish muddati (taxminiy)
 COVER_DAYS = 30  # buyurtma qancha kunga yetishi kerak
 
@@ -145,7 +158,9 @@ def refresh_stale_advice(shop) -> AdviceRun:
         "Quyidagi tovarlar uzoq sotilmayapti. Har biri uchun bitta eng foydali amalni tanla: "
         "discount (chegirma, 5-50%), transfer (ko'proq sotilayotgan do'konga ko'chirish), promo (aksiya/to'plam), "
         "hold (kutish, mavsumi yaqin bo'lsa), return (yetkazib beruvchiga qaytarish). "
-        "Do'konlar bo'yicha sotuvga qara: boshqa do'konda sotuv bo'lsa, transfer yaxshiroq. "
+        "Do'konlar bo'yicha sotuvga qara: boshqa do'konda shu mavsumda sotuv bo'lsa, transfer yaxshiroq. "
+        "Mavsumi o'tgan tovarni ko'chirish foyda bermaydi: unga chegirma yoki keyingi mavsumgacha saqlash (hold) tavsiya qil. "
+        "Hech qayerda sotilmayotgan, mavsumsiz tovarga katta chegirma, aksiya yoki qaytarish mos. "
         "Har bir tovarga 1-2 gaplik sabab yoz (raqam bilan). Javob faqat JSON: "
         '{"items":[{"id":<son>,"action":"discount|transfer|promo|hold|return","discount":<son>,'
         '"target":"<do\'kon nomi yoki bo\'sh>","text":"<sabab va tavsiya>"}]}\n\n'
@@ -168,7 +183,7 @@ def refresh_stale_advice(shop) -> AdviceRun:
         except (TypeError, ValueError):
             continue
         action = str(row.get("action", "")).lower()
-        text = str(row.get("text", "")).strip()
+        text = _clean(str(row.get("text", "")))
         if pid not in valid_ids or action not in ACTIONS or not text:
             continue
         discount = max(0, min(int(row.get("discount") or 0), 50)) if action == "discount" else 0
@@ -201,7 +216,7 @@ def refresh_reorder_summary(shop) -> AdviceRun:
     )
     try:
         result = llm.complete([{"role": "system", "content": SYSTEM_UZ}, {"role": "user", "content": prompt}], max_tokens=400)
-        run.ok, run.provider, run.summary, run.error = True, result.provider, result.text.strip()[:1500], ""
+        run.ok, run.provider, run.summary, run.error = True, result.provider, _clean(result.text)[:1500], ""
     except llm.AIUnavailable as exc:
         run.ok, run.provider, run.summary, run.error = False, "rule", _reorder_rule_summary(plan), str(exc)[:500]
     run.save()
@@ -302,7 +317,7 @@ def suggest_product(shop, name: str) -> dict:
     season = data.get("season") if data.get("season") in {"all", "winter", "spring", "summer", "autumn"} else rule["season"]
     sizes = data.get("sizes") if data.get("sizes") in {"clothes", "shoes", "pants", "none"} else rule["sizes"]
     category = data.get("category") if data.get("category") in categories else rule["category"]
-    colors = [str(c)[:30] for c in (data.get("colors") or []) if isinstance(c, str)][:4] or rule["colors"]
+    colors = [str(c)[:30].strip().capitalize() for c in (data.get("colors") or []) if isinstance(c, str) and c.strip()][:4] or rule["colors"]
     return {"category": category, "season": season, "sizes": sizes, "colors": colors,
             "note": str(data.get("note") or "")[:200], "source": result.provider}
 
@@ -318,7 +333,8 @@ def _snapshot(shop) -> dict:
         "bugun": dash["today"],
         "ombor": dash["inventory"],
         "astatka": {"soni": dash["stale"]["count"], "qiymat": dash["stale"]["value"],
-                    "eng_xavfli": [{k: s[k] for k in ("name", "days", "quantity", "value", "level", "action_label")}
+                    "eng_xavfli": [{"nom": s["name"], "sotilmagan_kun": s["days"], "qoldiq": s["quantity"],
+                                    "qiymat": s["value"], "xavf": RISK_UZ[s["level"]], "qoida_tavsiyasi": s["action_label"]}
                                    for s in dash["stale"]["top"]]},
         "kam_qolgan": dash["low_stock"],
         "dokonlar": dash["warehouses"],
@@ -356,4 +372,4 @@ def ask(shop, question: str, history: list[dict] | None = None) -> dict:
             "source": "none",
             "ok": False,
         }
-    return {"answer": result.text.strip(), "source": result.provider, "ok": True, "ms": result.ms}
+    return {"answer": _clean(result.text), "source": result.provider, "ok": True, "ms": result.ms}

@@ -124,24 +124,34 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "")
 # --- AI maslahatchi -------------------------------------------------------
 # Kalitlar faqat .env faylida saqlanadi. Kalit berilmagan provayder o'tkazib yuboriladi;
 # hech biri ishlamasa, qoidaga asoslangan tavsiyalar ko'rsatiladi.
+def _models(env_name: str, defaults: list[str]) -> list[str]:
+    """.env dagi model birinchi sinaladi, keyin standart ro'yxat."""
+    first = os.environ.get(env_name, "").strip()
+    return ([first] if first else []) + [m for m in defaults if m != first]
+
+
+# Model nomlari tez-tez o'zgaradi: har provayderga bir nechta nomzod beriladi. Hammasi yo'qolsa,
+# provayderning /models ro'yxatidan mosi avtomatik topiladi (advisor/llm.py).
 AI_PROVIDERS = [
     {
         "name": "groq",
         "url": "https://api.groq.com/openai/v1/chat/completions",
         "key": os.environ.get("GROQ_API_KEY", ""),
-        "model": os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        "models": _models("GROQ_MODEL", ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]),
     },
     {
         "name": "gemini",
         "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         "key": os.environ.get("GEMINI_API_KEY", ""),
-        "model": os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+        # lite modeli tekin rejada kamroq "band" bo'ladi va tezroq javob beradi
+        "models": _models("GEMINI_MODEL", ["gemini-flash-lite-latest", "gemini-flash-latest"]),
     },
     {
         "name": "openrouter",
         "url": "https://openrouter.ai/api/v1/chat/completions",
         "key": os.environ.get("OPENROUTER_API_KEY", ""),
-        "model": os.environ.get("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free"),
+        # openrouter/free: OpenRouter o'zi bo'sh turgan tekin modelni tanlaydi
+        "models": _models("OPENROUTER_MODEL", ["openrouter/free", "google/gemma-4-31b-it:free"]),
     },
 ]
 AI_TIMEOUT_SECONDS = float(os.environ.get("AI_TIMEOUT_SECONDS", "8"))

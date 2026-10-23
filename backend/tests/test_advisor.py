@@ -15,9 +15,9 @@ from .test_inventory import make_product, receive
 pytestmark = pytest.mark.django_db
 
 PROVIDERS = [
-    {"name": "groq", "url": "http://groq", "key": "k1", "model": "m1"},
-    {"name": "gemini", "url": "http://gemini", "key": "k2", "model": "m2"},
-    {"name": "openrouter", "url": "http://or", "key": "", "model": "m3"},  # kalitsiz: o'tkazib yuboriladi
+    {"name": "groq", "url": "http://groq", "key": "k1", "models": ["m1"]},
+    {"name": "gemini", "url": "http://gemini", "key": "k2", "models": ["m2"]},
+    {"name": "openrouter", "url": "http://or", "key": "", "models": ["m3"]},  # kalitsiz: o'tkazib yuboriladi
 ]
 
 
@@ -39,7 +39,7 @@ def fake_post(script):
     """script: provayder nomi -> javob matni yoki Exception."""
     calls = []
 
-    def _post(provider, messages, max_tokens, json_mode):
+    def _post(provider, model, messages, max_tokens, json_mode):
         calls.append(provider["name"])
         value = script[provider["name"]]
         if isinstance(value, Exception):
@@ -164,7 +164,7 @@ def test_product_suggest_rule_and_ai(monkeypatch, client, owner):
 def test_ask_uses_shop_context(monkeypatch, client, owner):
     seen = {}
 
-    def post(provider, messages, max_tokens, json_mode):
+    def post(provider, model, messages, max_tokens, json_mode):
         seen["messages"] = messages
         return "Bugun tushum 0 so'm."
 
@@ -203,8 +203,8 @@ def test_real_http_roundtrip_and_429(settings):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}"
     settings.AI_PROVIDERS = [
-        {"name": "groq", "url": f"{base}/busy", "key": "a", "model": "m1"},
-        {"name": "gemini", "url": f"{base}/ok", "key": "b", "model": "m2"},
+        {"name": "groq", "url": f"{base}/busy", "key": "a", "models": ["m1"]},
+        {"name": "gemini", "url": f"{base}/ok", "key": "b", "models": ["m2"]},
     ]
     try:
         result = llm.complete([{"role": "user", "content": "salom"}])
@@ -212,3 +212,46 @@ def test_real_http_roundtrip_and_429(settings):
         server.shutdown()
     assert result.text == "Javob tayyor" and result.provider == "gemini"
     assert seen == [("/busy", "Bearer a", "m1"), ("/ok", "Bearer b", "m2")]
+
+
+def test_missing_model_falls_through_to_next_and_discovery(settings):
+    """404 (model yo'qolgan) bo'lsa keyingi model, ro'yxat tugasa /models'dan topilgan model sinaladi."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    tried = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, code, payload=None):
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            if payload is not None:
+                self.wfile.write(json.dumps(payload).encode())
+
+        def do_GET(self):  # /v1/models
+            assert self.headers["User-Agent"].startswith("Maxzan")
+            self._send(200, {"data": [{"id": "models/x-tts"}, {"id": "models/new-flash-latest"}]})
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            tried.append(body["model"])
+            if body["model"] != "new-flash-latest":
+                return self._send(404, {"error": "gone"})
+            self._send(200, {"choices": [{"message": {"content": "ok"}}]})
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    settings.AI_PROVIDERS = [{"name": "gemini", "url": f"http://127.0.0.1:{server.server_port}/v1/chat/completions",
+                              "key": "k", "models": ["old-1", "old-2"]}]
+    try:
+        first = llm.complete([{"role": "user", "content": "x"}])
+        second = llm.complete([{"role": "user", "content": "y"}])
+    finally:
+        server.shutdown()
+    assert first.model == "new-flash-latest" and second.model == "new-flash-latest"
+    # Ikkinchi so'rovda eski modellar qayta sinalmaydi.
+    assert tried == ["old-1", "old-2", "new-flash-latest", "new-flash-latest"]

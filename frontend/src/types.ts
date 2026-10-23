@@ -117,6 +117,7 @@ export type Dashboard = {
   warehouses: WarehouseStat[]
   season: { current: string; current_label: string; next: string; next_label: string; past_value: number; past_labels: string[] }
   missing_cost_products: number
+  categories: { name: string; revenue: number }[]
 }
 
 export type StaleResponse = {

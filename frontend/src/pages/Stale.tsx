@@ -139,7 +139,7 @@ export function StalePage() {
               <div className="card-head">
                 <div className="tabs">
                   {TABS.map((t) => (
-                    <button key={t.value} className={tab === t.value ? 'active' : ''} onClick={() => setTab(t.value)}>
+                    <button key={t.value} aria-pressed={tab === t.value} className={tab === t.value ? 'active' : ''} onClick={() => setTab(t.value)}>
                       {t.label} ({t.value ? data.items.filter((i) => i.level === t.value).length : data.items.length})
                     </button>
                   ))}

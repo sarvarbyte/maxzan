@@ -118,8 +118,8 @@ function ShopSettings() {
       <div className="card">
         <h2>Do'kon ma'lumotlari</h2>
         <div className="field">
-          <label>Do'kon nomi</label>
-          <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!owner} />
+          <label htmlFor="set-do-kon-nomi">Do'kon nomi</label>
+          <input id="set-do-kon-nomi" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!owner} />
         </div>
         <dl className="kv">
           <dt>Egasi</dt>
@@ -153,16 +153,16 @@ function ShopSettings() {
         <h2>Astatka chegarasi</h2>
         <div className="grid grid-3" style={{ gap: 12 }}>
           <div className="field">
-            <label>O'rtacha xavf (kun)</label>
-            <input className="input" inputMode="numeric" {...n('stale_medium_days')} disabled={!owner} />
+            <label htmlFor="set-o-rtacha-xavf-kun">O'rtacha xavf (kun)</label>
+            <input id="set-o-rtacha-xavf-kun" className="input" inputMode="numeric" {...n('stale_medium_days')} disabled={!owner} />
           </div>
           <div className="field">
-            <label>Yuqori xavf (kun)</label>
-            <input className="input" inputMode="numeric" {...n('stale_high_days')} disabled={!owner} />
+            <label htmlFor="set-yuqori-xavf-kun">Yuqori xavf (kun)</label>
+            <input id="set-yuqori-xavf-kun" className="input" inputMode="numeric" {...n('stale_high_days')} disabled={!owner} />
           </div>
           <div className="field">
-            <label>Kam qolgan (dona)</label>
-            <input className="input" inputMode="numeric" {...n('low_stock_threshold')} disabled={!owner} />
+            <label htmlFor="set-kam-qolgan-dona">Kam qolgan (dona)</label>
+            <input id="set-kam-qolgan-dona" className="input" inputMode="numeric" {...n('low_stock_threshold')} disabled={!owner} />
           </div>
         </div>
         {msg && <div className={`alert ${msg.ok ? 'alert-info' : 'alert-error'}`}>{msg.text}</div>}

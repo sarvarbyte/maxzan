@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { Logo } from '../components/Logo'
 
 function Hero() {
   return (
     <section className="auth-hero">
-      <div className="brand">
-        <img src="/icon.svg" alt="" /> Maxzan
-      </div>
+      <Logo size={56} light />
       <h2>Do'koningiz uchun aqlli yechim</h2>
       <ul>
         <li>Tovar va qoldiq bir joyda</li>
@@ -18,11 +17,12 @@ function Hero() {
   )
 }
 
-function PhoneInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function PhoneInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
     <div className="input-prefix">
-      <span>+998</span>
+      <span aria-hidden="true">+998</span>
       <input
+        id={id}
         className="input"
         type="tel"
         inputMode="tel"
@@ -64,14 +64,14 @@ export function LoginPage() {
       <div className="auth-form">
         <form className="card" onSubmit={submit}>
           <h1>Tizimga kirish</h1>
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
           <div className="field">
-            <label>Telefon raqam</label>
-            <PhoneInput value={phone} onChange={setPhone} />
+            <label htmlFor="login-phone">Telefon raqam</label>
+            <PhoneInput id="login-phone" value={phone} onChange={setPhone} />
           </div>
           <div className="field">
-            <label>Parol</label>
-            <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <label htmlFor="login-pass">Parol</label>
+            <input id="login-pass" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           <button className="btn btn-primary btn-block" disabled={busy}>
             {busy ? 'Kirilmoqda…' : 'Kirish'}
@@ -113,23 +113,23 @@ export function RegisterPage() {
       <div className="auth-form">
         <form className="card" onSubmit={submit}>
           <h1>Ro'yxatdan o'tish</h1>
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && <div className="alert alert-error" role="alert">{error}</div>}
           <div className="field">
-            <label>Do'kon nomi</label>
-            <input className="input" value={form.shop_name} onChange={(e) => set('shop_name')(e.target.value)} placeholder="Masalan, Moda Butik" required />
+            <label htmlFor="reg-shop">Do'kon nomi</label>
+            <input id="reg-shop" className="input" value={form.shop_name} onChange={(e) => set('shop_name')(e.target.value)} placeholder="Masalan, Moda Butik" required />
           </div>
           <div className="field">
-            <label>Ismingiz</label>
-            <input className="input" value={form.full_name} onChange={(e) => set('full_name')(e.target.value)} autoComplete="name" required />
+            <label htmlFor="reg-name">Ismingiz</label>
+            <input id="reg-name" className="input" value={form.full_name} onChange={(e) => set('full_name')(e.target.value)} autoComplete="name" required />
           </div>
           <div className="field">
-            <label>Telefon raqam</label>
-            <PhoneInput value={form.phone} onChange={set('phone')} />
+            <label htmlFor="reg-phone">Telefon raqam</label>
+            <PhoneInput id="reg-phone" value={form.phone} onChange={set('phone')} />
           </div>
           <div className="field">
-            <label>Parol</label>
-            <input className="input" type="password" autoComplete="new-password" minLength={6} value={form.password} onChange={(e) => set('password')(e.target.value)} required />
-            <span className="hint">Kamida 6 belgi, faqat raqamdan iborat bo'lmasin.</span>
+            <label htmlFor="reg-pass">Parol</label>
+            <input id="reg-pass" aria-describedby="reg-pass-hint" className="input" type="password" autoComplete="new-password" minLength={6} value={form.password} onChange={(e) => set('password')(e.target.value)} required />
+            <span id="reg-pass-hint" className="hint">Kamida 6 belgi, faqat raqamdan iborat bo'lmasin.</span>
           </div>
           <button className="btn btn-primary btn-block" disabled={busy}>
             {busy ? 'Yaratilmoqda…' : 'Hisob yaratish'}

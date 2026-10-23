@@ -122,7 +122,7 @@ export function ProductDetailPage() {
           <div className="card-head">
             <h2>Variantlar (rang × o'lcham)</h2>
             {byWarehouse.length > 1 && (
-              <select className="input" style={{ width: 'auto', height: 36 }} value={warehouse ?? ''} onChange={(e) => setWarehouse(e.target.value ? Number(e.target.value) : undefined)}>
+              <select className="input" aria-label="Ombor" style={{ width: 'auto', height: 36 }} value={warehouse ?? ''} onChange={(e) => setWarehouse(e.target.value ? Number(e.target.value) : undefined)}>
                 <option value="">Barcha omborlar</option>
                 {byWarehouse.map((w) => (
                   <option key={w.id} value={w.id}>{w.name}</option>

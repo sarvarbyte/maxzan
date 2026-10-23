@@ -14,9 +14,9 @@ export function RevenueChart({ data, height = 180 }: { data: SeriesPoint[]; heig
         <span><i style={{ background: 'var(--green-dark)' }} /> Tushum</span>
         <span><i style={{ background: '#7cc4a6' }} /> Foyda</span>
       </div>
-      <div className="bars" style={{ height }}>
+      <div className="bars" style={{ height }} role="img" aria-label={`Kunlik tushum va foyda grafigi, ${data.length} kun. Eng yuqori tushum ${som(max)}.`}>
         {data.map((d, i) => (
-          <div key={d.date} className="bar-group" title={`${dayLabel(d.date)}: tushum ${som(d.revenue)}, foyda ${som(d.profit)}`}>
+          <div key={d.date} className="bar-group" style={{ ['--i' as string]: i }} title={`${dayLabel(d.date)}: tushum ${som(d.revenue)}, foyda ${som(d.profit)}`}>
             <div className="bar-pair">
               <div className="bar" style={{ height: `${(d.revenue / max) * 100}%`, background: 'var(--green-dark)' }} />
               <div className="bar" style={{ height: `${(Math.max(d.profit, 0) / max) * 100}%`, background: '#7cc4a6' }} />
@@ -34,9 +34,9 @@ export function RevenueChart({ data, height = 180 }: { data: SeriesPoint[]; heig
 export function UnitsChart({ data, height = 110 }: { data: { date: string; units: number }[]; height?: number }) {
   const max = Math.max(1, ...data.map((d) => d.units))
   return (
-    <div className="bars" style={{ height, gap: 2 }}>
-      {data.map((d) => (
-        <div key={d.date} className="bar-group" title={`${dayLabel(d.date)}: ${d.units} dona`}>
+    <div className="bars" style={{ height, gap: 2 }} role="img" aria-label={`Kunlik sotuv: jami ${data.reduce((s, d) => s + d.units, 0)} dona`}>
+      {data.map((d, i) => (
+        <div key={d.date} className="bar-group" style={{ ['--i' as string]: i }} title={`${dayLabel(d.date)}: ${d.units} dona`}>
           <div className="bar-pair">
             <div className="bar" style={{ height: `${(d.units / max) * 100}%`, background: 'var(--green)', minHeight: d.units ? 3 : 0 }} />
           </div>

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
+import { Modal } from '../components/Modal'
 import { axes, date, num, som } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
@@ -19,7 +20,7 @@ function ProductSearch({ onPick }: { onPick: (p: Product) => void }) {
   }, [q])
   return (
     <div style={{ position: 'relative' }}>
-      <input className="input" type="search" placeholder="Qaysi tovarni ko'chirasiz? Nom yoki artikul" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input" type="search" aria-label="Ko'chiriladigan tovarni qidirish" placeholder="Qaysi tovarni ko'chirasiz? Nom yoki artikul" value={q} onChange={(e) => setQ(e.target.value)} />
       {results.length > 0 && (
         <ul className="list card" style={{ position: 'absolute', zIndex: 5, left: 0, right: 0, top: 48, padding: '4px 14px' }}>
           {results.map((p) => (
@@ -66,21 +67,21 @@ function TransferForm({ initialProduct, onDone, onClose }: { initialProduct: num
   const { colors, sizes } = product ? axes(product.variants) : { colors: [], sizes: [] }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <form className="modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h3>Ko'chirish</h3>
+    <Modal onClose={onClose} labelledBy="tr-h" className="wide">
+      <form onSubmit={submit}>
+        <h3 id="tr-h">Ko'chirish</h3>
         <p className="sub">Tovarni bir ombordan boshqasiga o'tkazish</p>
         {error && <div className="alert alert-error">{error}</div>}
         <div className="grid grid-2" style={{ gap: 10, marginTop: 12 }}>
           <div className="field">
-            <label>Qayerdan</label>
-            <select className="input" value={source} onChange={(e) => { setSource(Number(e.target.value)); setQty({}) }}>
+            <label htmlFor="tr-src">Qayerdan</label>
+            <select id="tr-src" className="input" value={source} onChange={(e) => { setSource(Number(e.target.value)); setQty({}) }}>
               {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </div>
           <div className="field">
-            <label>Qayerga</label>
-            <select className="input" value={target} onChange={(e) => setTarget(Number(e.target.value))}>
+            <label htmlFor="tr-dst">Qayerga</label>
+            <select id="tr-dst" className="input" value={target} onChange={(e) => setTarget(Number(e.target.value))}>
               {warehouses.map((w) => <option key={w.id} value={w.id} disabled={w.id === source}>{w.name}</option>)}
             </select>
           </div>
@@ -137,7 +138,7 @@ function TransferForm({ initialProduct, onDone, onClose }: { initialProduct: num
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   )
 }
 

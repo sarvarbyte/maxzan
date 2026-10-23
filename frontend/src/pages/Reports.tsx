@@ -32,8 +32,8 @@ export function ReportsPage() {
         </div>
         <div className="actions">
           <StoreSelect />
-          <input className="input" type="date" style={{ width: 'auto' }} value={range.from} max={range.to} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-          <input className="input" type="date" style={{ width: 'auto' }} value={range.to} min={range.from} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+          <input className="input" type="date" aria-label="Boshlanish sanasi" style={{ width: 'auto' }} value={range.from} max={range.to} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+          <input className="input" type="date" aria-label="Tugash sanasi" style={{ width: 'auto' }} value={range.to} min={range.from} onChange={(e) => setRange({ ...range, to: e.target.value })} />
         </div>
       </div>
       <div className="chip-row">

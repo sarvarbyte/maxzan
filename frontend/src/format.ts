@@ -55,5 +55,12 @@ export function axes(variants: { color: string; size: string }[]) {
 }
 
 export function initials(name: string): string {
-  return name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')
+  return name.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+}
+
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr']
+
+/** "23-oktyabr, 2026" (brauzerlarda o'zbekcha oy nomlari yo'q bo'lgani uchun o'zimiz yozamiz). */
+export function longDate(d: Date = new Date()): string {
+  return `${d.getDate()}-${MONTHS[d.getMonth()]}, ${d.getFullYear()}`
 }

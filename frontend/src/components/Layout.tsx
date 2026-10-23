@@ -1,24 +1,33 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { phone } from '../format'
+import { initials, phone } from '../format'
 import { useStore } from '../store'
-import type { StaleResponse } from '../types'
+import type { Dashboard } from '../types'
+import { CommandPalette } from './CommandPalette'
 import { Icon } from './Icon'
+import { Logo } from './Logo'
 
-const NAV = [
+type NavItem = { to: string; label: string; icon: string; end?: boolean; badge?: boolean }
+
+const MAIN: NavItem[] = [
   { to: '/', label: 'Bosh sahifa', icon: 'home', end: true },
-  { to: '/savdo', label: 'Savdo', icon: 'cart' },
   { to: '/tovarlar', label: 'Tovarlar', icon: 'box' },
   { to: '/kirim', label: 'Kirim', icon: 'inbox' },
-  { to: '/astatka', label: 'Astatka', icon: 'clock', badge: true },
+  { to: '/savdo', label: 'Savdo', icon: 'cart' },
   { to: '/ombor', label: 'Ombor', icon: 'store' },
+  { to: '/astatka', label: 'Astatka', icon: 'clock', badge: true },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'chart' },
-  { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings' },
 ]
-const SOON = [{ label: 'Nasiya', icon: 'wallet' }]
+const SOON = [
+  { label: 'Nasiya', icon: 'wallet' },
+  { label: 'Mijozlar', icon: 'users' },
+  { label: 'Xodimlar', icon: 'badge' },
+]
+const SETTINGS: NavItem = { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings' }
 const MOBILE = ['/', '/savdo', '/tovarlar', '/astatka']
+const ROLE = { owner: 'Do\'kon egasi', seller: 'Sotuvchi' }
 
 export function StoreSelect({ compact = false }: { compact?: boolean }) {
   const { warehouses, selected, setSelected } = useStore()
@@ -26,7 +35,8 @@ export function StoreSelect({ compact = false }: { compact?: boolean }) {
   return (
     <label className={`store-select ${compact ? 'compact' : ''}`}>
       <Icon name="store" size={18} />
-      <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value ? Number(e.target.value) : null)} aria-label="Do'kon">
+      <span className="sr-only">Do'kon</span>
+      <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value ? Number(e.target.value) : null)}>
         <option value="">Barcha do'konlar</option>
         {warehouses.map((w) => (
           <option key={w.id} value={w.id}>{w.name}</option>
@@ -36,65 +46,160 @@ export function StoreSelect({ compact = false }: { compact?: boolean }) {
   )
 }
 
+const ATTENTION_ICON = { low: 'box', stale: 'tag', credit: 'wallet' } as const
+
+function Notifications({ items }: { items: Dashboard['attention'] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button className="icon-round" aria-label={`Bildirishnomalar: ${items.length} ta`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="bell" />
+        {items.length > 0 && <span className="dot" aria-hidden="true">{items.length}</span>}
+      </button>
+      {open && (
+        <div className="popover" role="menu">
+          {items.length === 0 && <p className="sub" style={{ padding: 10, margin: 0 }}>Yangi bildirishnoma yo'q.</p>}
+          {items.map((a) => (
+            <Link key={a.kind} to={a.link} role="menuitem" onClick={() => setOpen(false)}>
+              <span className={`ico ico-${a.kind}`} style={{ width: 36, height: 36, borderRadius: 10, display: 'grid', placeItems: 'center' }}>
+                <Icon name={ATTENTION_ICON[a.kind]} size={18} />
+              </span>
+              <span>
+                <b style={{ display: 'block', fontSize: 14 }}>{a.text}</b>
+                <small style={{ color: 'var(--green)', fontWeight: 600 }}>{a.action} →</small>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Layout() {
   const { user, logout } = useAuth()
   const { param } = useStore()
   const location = useLocation()
-  const [staleCount, setStaleCount] = useState<number | null>(null)
+  const [summary, setSummary] = useState<Dashboard | null>(null)
   const [sheet, setSheet] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    api<StaleResponse>(`/stale/?${param}`).then((r) => setStaleCount(r.summary.count), () => {})
-  }, [param, location.pathname])
+    api<Dashboard>(`/dashboard/?${param}`).then(setSummary, () => {})
+  }, [param])
 
+  // Ctrl+K / Cmd+K: tezkor qidiruv
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette(true)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Sahifa almashganda tepaga chiqamiz va sarlavhani o'zgartiramiz.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+    setSheet(false)
+    const item = [...MAIN, SETTINGS].find((n) => (n.end ? location.pathname === n.to : location.pathname.startsWith(n.to)))
+    document.title = item ? `${item.label} · Maxzan` : 'Maxzan'
+  }, [location.pathname])
+
+  const staleCount = summary?.stale.count ?? 0
   const collapsed = location.pathname.startsWith('/savdo')
+  const link = (n: NavItem) => (
+    <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" title={n.label}>
+      <Icon name={n.icon} /> <span>{n.label}</span>
+      {n.badge && staleCount ? <em className="nav-badge" aria-label={`${staleCount} ta xavfli tovar`}>{staleCount}</em> : null}
+    </NavLink>
+  )
 
   return (
     <div className={`app ${collapsed ? 'collapsed' : ''}`}>
-      <aside className="sidebar">
-        <div className="brand">
-          <img src="/icon.svg" alt="" /> <span>Maxzan</span>
-        </div>
-        {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" title={n.label}>
-            <Icon name={n.icon} /> <span>{n.label}</span>
-            {n.badge && staleCount ? <em className="nav-badge">{staleCount}</em> : null}
-          </NavLink>
-        ))}
-        {SOON.map((n) => (
-          <span key={n.label} className="nav-link soon" title={`${n.label}: tez orada`}>
-            <Icon name={n.icon} /> <span>{n.label}</span> <small>tez orada</small>
-          </span>
-        ))}
+      <a href="#main" className="skip-link">Asosiy qismga o'tish</a>
+
+      <aside className="sidebar" aria-label="Asosiy menyu">
+        <Link to="/" className="brand" aria-label="Maxzan, bosh sahifa">
+          <Logo size={36} light />
+        </Link>
+        <nav aria-label="Bo'limlar" style={{ display: 'contents' }}>
+          {MAIN.map(link)}
+          <div className="nav-section"><span>Tez orada</span></div>
+          {SOON.map((n) => (
+            <span key={n.label} className="nav-link soon" title={`${n.label}: tez orada`} aria-disabled="true">
+              <Icon name={n.icon} /> <span>{n.label}</span>
+            </span>
+          ))}
+          <div style={{ height: 8 }} />
+          {link(SETTINGS)}
+        </nav>
         <div className="sidebar-foot">
+          <div className="pro-row"><Icon name="crown" size={18} /> <span><b>Pro</b> tarif · sinov</span></div>
           <b>{user?.shop.name}</b>
           <span>{user && phone(user.phone)}</span>
-          <button onClick={logout}>
+          <button onClick={logout} aria-label="Chiqish">
             <Icon name="logout" size={16} /> <span>Chiqish</span>
           </button>
         </div>
       </aside>
 
       <header className="topbar">
-        <div className="brand">
-          <img src="/icon.svg" alt="" /> Maxzan
+        <Link to="/" aria-label="Bosh sahifa"><Logo size={30} light /></Link>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button className="icon-round" style={{ background: 'transparent', borderColor: 'rgba(255,255,255,.18)', color: '#fff', width: 40, height: 40 }} aria-label="Qidirish" onClick={() => setPalette(true)}>
+            <Icon name="search" size={18} />
+          </button>
+          <StoreSelect compact />
         </div>
-        <StoreSelect compact />
       </header>
 
-      <main className="main">
-        <Outlet />
+      <main className="main" id="main" ref={mainRef} tabIndex={-1}>
+        <div className="desk-top">
+          <button className="search-btn" onClick={() => setPalette(true)} aria-keyshortcuts="Control+K">
+            <Icon name="search" size={18} /> Tovar, sahifa yoki amal qidirish…
+            <kbd>Ctrl K</kbd>
+          </button>
+          <div className="spacer" />
+          <Notifications items={summary?.attention ?? []} />
+          <div className="user-chip">
+            <span className="avatar" aria-hidden="true">{initials(user?.full_name || user?.shop.name || 'M')}</span>
+            <span>
+              <b style={{ fontSize: 14 }}>{user?.full_name || 'Foydalanuvchi'}</b>
+              <small>{user ? ROLE[user.role] : ''}</small>
+            </span>
+          </div>
+        </div>
+        <div className="page" key={location.pathname}>
+          <Outlet />
+        </div>
       </main>
 
-      <nav className="bottom-nav">
-        {NAV.filter((n) => MOBILE.includes(n.to)).map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setSheet(false)}>
+      <nav className="bottom-nav" aria-label="Pastki menyu">
+        {MAIN.filter((n) => MOBILE.includes(n.to)).map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end}>
             <Icon name={n.icon} size={22} />
             {n.label === 'Bosh sahifa' ? 'Bosh' : n.label}
-            {n.badge && staleCount ? <em className="nav-badge">{staleCount}</em> : null}
+            {n.badge && staleCount ? <em className="nav-badge" aria-hidden="true">{staleCount}</em> : null}
           </NavLink>
         ))}
-        <button className={sheet ? 'active' : ''} onClick={() => setSheet(!sheet)}>
+        <button className={sheet ? 'active' : ''} onClick={() => setSheet(!sheet)} aria-expanded={sheet} aria-controls="more-sheet">
           <Icon name="menu" size={22} />
           Yana
         </button>
@@ -102,9 +207,9 @@ export function Layout() {
 
       {sheet && (
         <div className="sheet-backdrop" onClick={() => setSheet(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            {NAV.filter((n) => !MOBILE.includes(n.to)).map((n) => (
-              <NavLink key={n.to} to={n.to} className="sheet-link" onClick={() => setSheet(false)}>
+          <div className="sheet" id="more-sheet" role="dialog" aria-label="Boshqa bo'limlar" onClick={(e) => e.stopPropagation()}>
+            {[...MAIN, SETTINGS].filter((n) => !MOBILE.includes(n.to)).map((n) => (
+              <NavLink key={n.to} to={n.to} className="sheet-link">
                 <Icon name={n.icon} /> {n.label}
               </NavLink>
             ))}
@@ -114,6 +219,8 @@ export function Layout() {
           </div>
         </div>
       )}
+
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
     </div>
   )
 }

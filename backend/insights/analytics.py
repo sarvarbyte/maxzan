@@ -380,7 +380,20 @@ def dashboard(shop, warehouse=None, days=14) -> dict:
             "past_value": past_value, "past_labels": past_names,
         },
         "missing_cost_products": Product.objects.filter(shop=shop, is_active=True, cost_price=0).count(),
+        "categories": category_revenue(shop, t_end - timedelta(days=30), t_end, warehouse),
     }
+
+
+def category_revenue(shop, start, end, warehouse=None) -> list[dict]:
+    items = SaleItem.objects.filter(sale__shop=shop, sale__created_at__gte=start, sale__created_at__lt=end)
+    if warehouse:
+        items = items.filter(sale__warehouse=warehouse)
+    return [
+        {"name": r["variant__product__category__name"] or "Kategoriyasiz", "revenue": r["revenue"]}
+        for r in items.values("variant__product__category__name")
+        .annotate(revenue=Sum(F("quantity") * F("unit_price")))
+        .order_by("-revenue")
+    ]
 
 
 # ---------------------------------------------------------------- hisobotlar
@@ -412,12 +425,7 @@ def report(shop, start_day: date, end_day: date, warehouse=None) -> dict:
         {"product": p.id, "name": p.name, "sku": p.sku, "units": sold_ids.get(p.id, 0), "stock": p.qty}
         for p in worst
     ]
-    categories = [
-        {"name": r["variant__product__category__name"] or "Kategoriyasiz", "revenue": r["revenue"]}
-        for r in items.values("variant__product__category__name")
-        .annotate(revenue=Sum(F("quantity") * F("unit_price")))
-        .order_by("-revenue")
-    ]
+    categories = category_revenue(shop, start, end, warehouse)
     payments = [
         {"payment": r["payment"], "label": Sale.Payment(r["payment"]).label, "count": r["n"]}
         for r in Sale.objects.filter(shop=shop, created_at__gte=start, created_at__lt=end)

@@ -79,22 +79,22 @@ export function ProductsPage() {
 
       <div className="card" style={{ padding: 14, marginBottom: 16 }}>
         <div className="filters">
-          <input className="input" type="search" placeholder="Nom, artikul yoki shtrix-kod bo'yicha qidirish" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <select className="input" value={params.get('category') ?? ''} onChange={(e) => update({ category: e.target.value })}>
+          <input className="input" type="search" aria-label="Tovar qidirish" placeholder="Nom, artikul yoki shtrix-kod bo'yicha qidirish" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="input" aria-label="Kategoriya" value={params.get('category') ?? ''} onChange={(e) => update({ category: e.target.value })}>
             <option value="">Barcha kategoriyalar</option>
             {categories.data?.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
-          <select className="input" value={params.get('season') ?? ''} onChange={(e) => update({ season: e.target.value })}>
+          <select className="input" aria-label="Mavsum" value={params.get('season') ?? ''} onChange={(e) => update({ season: e.target.value })}>
             <option value="">Barcha mavsumlar</option>
             {SEASONS.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
           </select>
-          <div className="tabs">
+          <div className="tabs" role="group" aria-label="Holat bo'yicha filtr">
             {STATUS_TABS.map((t) => (
-              <button key={t.value} className={(params.get('status') ?? '') === t.value ? 'active' : ''} onClick={() => update({ status: t.value })}>
+              <button key={t.value} aria-pressed={(params.get('status') ?? '') === t.value} className={(params.get('status') ?? '') === t.value ? 'active' : ''} onClick={() => update({ status: t.value })}>
                 {t.label}
               </button>
             ))}

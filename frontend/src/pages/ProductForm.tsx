@@ -130,47 +130,47 @@ export function ProductFormPage() {
         <div className="card">
           <h2>Asosiy ma'lumot</h2>
           <div className="field">
-            <label>Nomi *</label>
-            <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Masalan, Klassik ko'ylak" required />
+            <label htmlFor="pro-nomi">Nomi *</label>
+            <input id="pro-nomi" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Masalan, Klassik ko'ylak" required />
           </div>
           <div className="field">
-            <label>Artikul</label>
-            <input className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="ART-010" />
+            <label htmlFor="pro-artikul">Artikul</label>
+            <input id="pro-artikul" className="input" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="ART-010" />
           </div>
           <div className="field">
-            <label>Brend</label>
-            <input className="input" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="Ixtiyoriy" />
+            <label htmlFor="pro-brend">Brend</label>
+            <input id="pro-brend" className="input" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="Ixtiyoriy" />
           </div>
           <div className="field">
-            <label>Kategoriya</label>
+            <label htmlFor="pro-kategoriya">Kategoriya</label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <select className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+              <select id="pro-kategoriya" className="input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 <option value="">Tanlanmagan</option>
                 {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <button type="button" className="btn" onClick={addCategory} title="Yangi kategoriya">+</button>
+              <button type="button" className="btn" onClick={addCategory} title="Yangi kategoriya" aria-label="Yangi kategoriya qo'shish">+</button>
             </div>
           </div>
           <div className="field">
-            <label>Mavsum</label>
-            <select className="input" value={form.season} onChange={(e) => setForm({ ...form, season: e.target.value })}>
+            <label htmlFor="pro-mavsum">Mavsum</label>
+            <select id="pro-mavsum" className="input" value={form.season} onChange={(e) => setForm({ ...form, season: e.target.value })}>
               {SEASONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </div>
           <div className="grid grid-2" style={{ gap: 12 }}>
             <div className="field">
-              <label>Tannarx (so'm)</label>
-              <input className="input" inputMode="numeric" value={form.cost_price ? num(form.cost_price) : ''} onChange={(e) => setForm({ ...form, cost_price: digits(e.target.value) })} placeholder="0" />
+              <label htmlFor="pro-tannarx-so-m">Tannarx (so'm)</label>
+              <input id="pro-tannarx-so-m" className="input" inputMode="numeric" value={form.cost_price ? num(form.cost_price) : ''} onChange={(e) => setForm({ ...form, cost_price: digits(e.target.value) })} placeholder="0" />
             </div>
             <div className="field">
-              <label>Sotish narxi (so'm)</label>
-              <input className="input" inputMode="numeric" value={form.sale_price ? num(form.sale_price) : ''} onChange={(e) => setForm({ ...form, sale_price: digits(e.target.value) })} placeholder="0" />
+              <label htmlFor="pro-sotish-narxi-so-m">Sotish narxi (so'm)</label>
+              <input id="pro-sotish-narxi-so-m" className="input" inputMode="numeric" value={form.sale_price ? num(form.sale_price) : ''} onChange={(e) => setForm({ ...form, sale_price: digits(e.target.value) })} placeholder="0" />
             </div>
           </div>
           {markup !== null && <p className="hint" style={{ marginTop: -6 }}>Ustama: {markup}% · foyda {som(form.sale_price - form.cost_price)} / dona</p>}
           <div className="field">
-            <label>Izoh</label>
-            <textarea className="input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <label htmlFor="pro-izoh">Izoh</label>
+            <textarea id="pro-izoh" className="input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
         </div>
 
@@ -236,7 +236,7 @@ export function ProductFormPage() {
               <div className="filters" style={{ marginTop: 14, justifyContent: 'space-between' }}>
                 <span>Jami boshlang'ich qoldiq: <b>{totalQty} dona</b></span>
                 {(warehouses.data?.length ?? 0) > 1 && (
-                  <select className="input" style={{ flex: '0 1 200px' }} value={warehouse ?? ''} onChange={(e) => setWarehouse(Number(e.target.value))}>
+                  <select className="input" aria-label="Boshlang'ich qoldiq qaysi omborga" style={{ flex: '0 1 200px' }} value={warehouse ?? ''} onChange={(e) => setWarehouse(Number(e.target.value))}>
                     {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
                 )}

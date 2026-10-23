@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
+import { Modal } from '../components/Modal'
 import { axes, initials, som, variantLabel } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
@@ -33,9 +34,8 @@ function VariantPicker({ product, warehouse, inCart, onAdd, onClose }: {
   const chosen = find(color, size)
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{product.name}</h3>
+    <Modal onClose={onClose} labelledBy="picker-h">
+        <h3 id="picker-h">{product.name}</h3>
         <span className="sub">{product.sku} · {som(product.final_price)}</span>
         {colors.length > 1 || colors[0] ? (
           <>
@@ -44,7 +44,7 @@ function VariantPicker({ product, warehouse, inCart, onAdd, onClose }: {
               {colors.map((c) => {
                 const any = product.variants.some((v) => v.color === c && left(v) > 0)
                 return (
-                  <button key={c} className={`chip-btn ${color === c ? 'active' : ''}`} disabled={!any} onClick={() => setColor(c)}>
+                  <button key={c} aria-pressed={color === c} className={`chip-btn ${color === c ? 'active' : ''}`} disabled={!any} onClick={() => setColor(c)}>
                     {c || '—'}
                   </button>
                 )
@@ -60,7 +60,7 @@ function VariantPicker({ product, warehouse, inCart, onAdd, onClose }: {
                 const v = color !== null ? find(color, s) : undefined
                 const n = v ? left(v) : product.variants.filter((x) => x.size === s).reduce((a, x) => a + left(x), 0)
                 return (
-                  <button key={s} className={`chip-btn ${size === s ? 'active' : ''}`} disabled={n <= 0} onClick={() => setSize(s)}>
+                  <button key={s} aria-pressed={size === s} aria-label={`${s}, ${n} dona bor`} className={`chip-btn ${size === s ? 'active' : ''}`} disabled={n <= 0} onClick={() => setSize(s)}>
                     {s} <small>{n}</small>
                   </button>
                 )
@@ -74,8 +74,7 @@ function VariantPicker({ product, warehouse, inCart, onAdd, onClose }: {
             Savatga qo'shish
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -200,12 +199,12 @@ export function SalePage() {
           </div>
           <div className="pos-search">
             <Icon name="barcode" />
-            <input placeholder="Tovar nomi, artikul yoki shtrix-kod" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
+            <input aria-label="Tovar qidirish" placeholder="Tovar nomi, artikul yoki shtrix-kod" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
           </div>
-          <div className="chip-row">
-            <button className={`chip-btn ${category === null ? 'active' : ''}`} onClick={() => setCategory(null)}>Hammasi</button>
+          <div className="chip-row" role="group" aria-label="Kategoriya">
+            <button aria-pressed={category === null} className={`chip-btn ${category === null ? 'active' : ''}`} onClick={() => setCategory(null)}>Hammasi</button>
             {categories.data?.map((c) => (
-              <button key={c.id} className={`chip-btn ${category === c.id ? 'active' : ''}`} onClick={() => setCategory(c.id)}>{c.name}</button>
+              <button key={c.id} aria-pressed={category === c.id} className={`chip-btn ${category === c.id ? 'active' : ''}`} onClick={() => setCategory(c.id)}>{c.name}</button>
             ))}
           </div>
           {loading && <div className="loading">Yuklanmoqda…</div>}
@@ -231,7 +230,7 @@ export function SalePage() {
 
         <div className="card cart">
           <div className="card-head">
-            <h2>Savat · {units} ta</h2>
+            <h2 aria-live="polite">Savat · {units} ta</h2>
             {showCart && <button className="link-btn" onClick={() => setShowCart(false)}>← Tovarlar</button>}
           </div>
           {cart.length === 0 && <p className="sub">Savat bo'sh. Chapdan tovar tanlang.</p>}
@@ -255,6 +254,7 @@ export function SalePage() {
             <div className="total-row" style={{ alignItems: 'center' }}>
               <span className="sub">Chegirma (so'm)</span>
               <input
+                aria-label="Chegirma, so'm"
                 className="input"
                 style={{ width: 140, height: 36, textAlign: 'right' }}
                 inputMode="numeric"
@@ -265,15 +265,15 @@ export function SalePage() {
             </div>
             <div className="total-row"><span>Jami</span><b>{som(total)}</b></div>
           </div>
-          <div className="pay-grid">
+          <div className="pay-grid" role="group" aria-label="To'lov turi">
             {PAYMENTS.map((p) => (
-              <button key={p.value} className={payment === p.value ? 'active' : ''} onClick={() => setPayment(p.value)}>{p.label}</button>
+              <button key={p.value} aria-pressed={payment === p.value} className={payment === p.value ? 'active' : ''} onClick={() => setPayment(p.value)}>{p.label}</button>
             ))}
           </div>
           {payment === 'credit' && (
             <div className="grid" style={{ gap: 8 }}>
-              <input className="input" placeholder="Mijoz ismi *" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />
-              <input className="input" placeholder="Telefon" inputMode="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />
+              <input className="input" aria-label="Mijoz ismi" required placeholder="Mijoz ismi *" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />
+              <input className="input" aria-label="Mijoz telefoni" placeholder="Telefon" inputMode="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />
             </div>
           )}
           {error && <div className="alert alert-error" style={{ marginTop: 10 }}>{error}</div>}
@@ -294,10 +294,9 @@ export function SalePage() {
       )}
 
       {done && (
-        <div className="modal-backdrop" onClick={() => setDone(null)}>
-          <div className="modal success" onClick={(e) => e.stopPropagation()}>
-            <div className="ico"><Icon name="check" size={28} /></div>
-            <h3>Savdo saqlandi · chek #{done.id}</h3>
+        <Modal onClose={() => setDone(null)} className="success" labelledBy="done-h">
+            <div className="ico" aria-hidden="true"><Icon name="check" size={28} /></div>
+            <h3 id="done-h" role="status">Savdo saqlandi · chek #{done.id}</h3>
             <p className="sub">{done.payment_label}{done.customer_name && ` · ${done.customer_name}`}</p>
             <ul className="list" style={{ textAlign: 'left' }}>
               {done.items.map((i) => (
@@ -310,8 +309,7 @@ export function SalePage() {
             {done.discount > 0 && <div className="total-row"><span className="sub">Chegirma</span><span>−{som(done.discount)}</span></div>}
             <div className="total-row"><span>Jami</span><b>{som(done.total)}</b></div>
             <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => setDone(null)}>Yangi savdo</button>
-          </div>
-        </div>
+        </Modal>
       )}
     </>
   )

@@ -155,18 +155,18 @@ export function ReceiptFormPage() {
       <div className="grid grid-side">
         <div className="card">
           <div className="field">
-            <label>Ombor</label>
-            <select className="input" value={warehouse ?? ''} onChange={(e) => setWarehouse(Number(e.target.value))}>
+            <label htmlFor="rec-ombor">Ombor</label>
+            <select id="rec-ombor" className="input" value={warehouse ?? ''} onChange={(e) => setWarehouse(Number(e.target.value))}>
               {warehouses.data?.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
             </select>
           </div>
           <div className="field">
-            <label>Yetkazib beruvchi</label>
-            <input className="input" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="Masalan, Ali Tekstil" />
+            <label htmlFor="rec-yetkazib-beruvchi">Yetkazib beruvchi</label>
+            <input id="rec-yetkazib-beruvchi" className="input" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="Masalan, Ali Tekstil" />
           </div>
           <div className="field">
-            <label>Izoh</label>
-            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nakladnoy raqami va h.k." />
+            <label htmlFor="rec-izoh">Izoh</label>
+            <input id="rec-izoh" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nakladnoy raqami va h.k." />
           </div>
           <dl className="kv" style={{ marginTop: 8 }}>
             <dt>Jami</dt>
@@ -224,8 +224,8 @@ export function ReceiptFormPage() {
                   </table>
                 </div>
                 <div className="field" style={{ marginTop: 12, marginBottom: 0, maxWidth: 220 }}>
-                  <label>Tannarx (bir dona, so'm)</label>
-                  <input className="input" inputMode="numeric" value={l.unit_cost ? num(l.unit_cost) : ''} onChange={(e) => setLine({ unit_cost: Number(e.target.value.replace(/\D/g, '') || 0) })} />
+                  <label htmlFor="rec-tannarx-bir-dona-so-m">Tannarx (bir dona, so'm)</label>
+                  <input id="rec-tannarx-bir-dona-so-m" className="input" inputMode="numeric" value={l.unit_cost ? num(l.unit_cost) : ''} onChange={(e) => setLine({ unit_cost: Number(e.target.value.replace(/\D/g, '') || 0) })} />
                 </div>
               </div>
             )

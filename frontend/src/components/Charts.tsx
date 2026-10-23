@@ -46,7 +46,7 @@ export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[
         <span><i style={{ background: '#7cc4a6' }} /> Foyda</span>
         {n >= 3 && (
           <span title={`Chiziq: ${win} kunlik o'rtacha. Yo'nalish butun davr bo'yicha hisoblangan.`}>
-            <i className="trend-key" style={{ borderTopColor: TREND_COLOR[direction] }} /> Trend: <b style={{ color: TREND_COLOR[direction] }}>{TREND_TEXT[direction]}</b>
+            <i className="trend-key" style={{ borderTopColor: TREND_COLOR[direction] }} />{' '} Trend: <b style={{ color: TREND_COLOR[direction] }}>{TREND_TEXT[direction]}</b>
             {trend && trend.direction !== 'flat' ? ` (${trend.pct > 0 ? '+' : ''}${trend.pct}%)` : ''}
           </span>
         )}
@@ -54,8 +54,21 @@ export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[
       <div className="bars-wrap" style={{ height }}>
         {n >= 3 && (
           <svg className="trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={trendPoints} fill="none" stroke={TREND_COLOR[direction]} strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" className="trend-path" />
+            {/* Oq "halo" chiziq: to'q ustunlar ustida ham aniq ko'rinadi */}
+            <polyline points={trendPoints} fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
+            <polyline points={trendPoints} fill="none" stroke={TREND_COLOR[direction]} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
           </svg>
+        )}
+        {n >= 3 && (
+          <div className="trend-dots" aria-hidden="true">
+            {avg.map((v, i) => (
+              <span
+                key={i}
+                style={{ left: `${((i + 0.5) / n) * 100}%`, top: `${100 - (v / max) * 100}%`, background: TREND_COLOR[direction] }}
+                title={`${dayLabel(data[i].date)}: ${win} kunlik o'rtacha ${som(Math.round(v))}`}
+              />
+            ))}
+          </div>
         )}
       <div className="bars" style={{ height }} role="img" aria-label={`Kunlik tushum va foyda grafigi, ${data.length} kun. Eng yuqori tushum ${som(max)}.`}>
         {data.map((d, i) => (

@@ -19,11 +19,13 @@ import { WarehousesPage } from './pages/Warehouses'
 import { StoreProvider } from './store'
 import { ToastProvider } from './components/Toast'
 import './styles.css'
+import { DialogProvider } from './components/Dialog'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
       <ToastProvider>
+      <DialogProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/kirish" element={<GuestOnly><LoginPage /></GuestOnly>} />
@@ -46,6 +48,7 @@ createRoot(document.getElementById('root')!).render(
           </Route>
         </Routes>
       </BrowserRouter>
+      </DialogProvider>
       </ToastProvider>
     </AuthProvider>
   </StrictMode>,

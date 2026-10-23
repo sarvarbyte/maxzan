@@ -675,3 +675,78 @@ a.card:hover, .card.hoverable:hover, .attention-item:hover, .tile:hover { box-sh
 .ai-row:last-child { border-bottom: 0; }
 .ai-row b { text-transform: capitalize; }
 code { background: var(--grey-soft); padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+
+/* ---------- v6: yordamchi oynasi (suzuvchi / biriktirilgan / katta) ---------- */
+.assistant-fab { gap: 8px; }
+.assistant-fab .pulse.unread { background: #ffd479; }
+.assistant { width: min(440px, calc(100vw - 32px)); height: min(640px, calc(100vh - 48px)); border: 1px solid var(--border); }
+.assistant header { padding: 12px 12px 12px 14px; gap: 10px; }
+.assistant-logo { width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); display: grid; place-items: center; flex-shrink: 0; }
+.assistant-title { min-width: 0; flex: 1; }
+.assistant-title b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assistant-tools { display: flex; gap: 4px; }
+.assistant header .assistant-tools button { margin: 0; width: 34px; height: 34px; border-radius: 10px; transition: background 0.15s; }
+.assistant header .assistant-tools button:hover { background: rgba(255, 255, 255, 0.24); }
+.assistant header .assistant-tools button.on { background: #fff; color: var(--green-dark); }
+/* Uzun raqamlar va so'zlar oynadan chiqib ketmasin */
+.assistant .msgs { overflow-x: hidden; overscroll-behavior: contain; scroll-padding-bottom: 12px; }
+.msg { overflow-wrap: anywhere; word-break: break-word; white-space: normal; min-width: 0; }
+.msg p { margin: 0 0 6px; }
+.msg p:last-child { margin-bottom: 0; }
+.msg ul { margin: 4px 0 6px; padding-left: 18px; }
+.msg li { margin: 2px 0; }
+.msg-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 11px; color: var(--muted); }
+.msg-actions span { margin-right: auto; }
+.msg-actions button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--muted); font-size: 12px; padding: 4px 6px; border-radius: 6px; cursor: pointer; min-height: 28px; }
+.msg-actions button:hover { background: var(--grey-soft); color: var(--text); }
+.assistant .suggest { padding: 8px 12px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; border-top: 1px solid var(--border); background: #fff; scrollbar-width: thin; }
+.assistant .suggest button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; color: var(--green-dark); }
+.assistant form { align-items: flex-end; background: #fff; }
+.assistant form textarea.input { min-height: 44px; max-height: 120px; resize: none; padding: 11px 12px; line-height: 1.4; field-sizing: content; }
+.assistant form .btn { width: 44px; padding: 0; flex-shrink: 0; }
+
+/* Biriktirilgan rejim: o'ng tomonda doimiy panel, asosiy kontent siqiladi */
+.assistant.mode-pinned { top: 0; right: 0; bottom: 0; height: 100vh; width: 400px; border-radius: 0; border-width: 0 0 0 1px; box-shadow: -8px 0 30px rgba(18, 55, 42, 0.08); animation: pin-in 0.3s var(--ease) both; }
+@keyframes pin-in { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 1100px) {
+  .app.ai-pinned .main { margin-right: 400px; }
+}
+/* Katta rejim: ekran markazida */
+.assistant-backdrop { position: fixed; inset: 0; background: rgba(18, 55, 42, 0.35); z-index: 49; animation: fade 0.2s ease both; }
+.assistant.mode-full { right: 50%; bottom: 50%; transform: translate(50%, 50%); width: min(920px, calc(100vw - 32px)); height: min(84vh, 900px); animation: none; }
+.assistant.mode-full .msg { max-width: 75%; font-size: 15px; }
+@media (max-width: 1099px) {
+  .assistant.mode-pinned { width: min(440px, 100vw); }
+}
+@media (max-width: 860px) {
+  .assistant, .assistant.mode-pinned, .assistant.mode-full { inset: 0; transform: none; width: 100%; height: 100%; border-radius: 0; }
+  .assistant .assistant-tools button[aria-label*='biriktirish'], .assistant .assistant-tools button[aria-label*='Kattalashtirish'] { display: none; }
+}
+.dialog-head { display: flex; align-items: center; gap: 12px; }
+.dialog-head h3 { margin: 0; font-size: 18px; }
+.dialog-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); flex-shrink: 0; }
+.dialog-ico.danger { background: var(--danger-soft); color: var(--danger-text); }
+.btn-danger-solid { background: var(--danger-text); border-color: var(--danger-text); color: #fff; }
+.btn-danger-solid:hover { background: #991b1b; }
+.input-suffix { display: flex; align-items: stretch; }
+.input-suffix span { display: flex; align-items: center; padding: 0 12px; background: var(--grey-soft); border: 1px solid var(--border); border-left: 0; border-radius: 0 10px 10px 0; color: var(--muted); }
+.input-suffix .input:not(:only-child) { border-radius: 10px 0 0 10px; }
+button.user-chip { border: 1px solid transparent; background: none; border-radius: 14px; cursor: pointer; min-height: 48px; }
+button.user-chip:hover { background: #fff; border-color: var(--border); }
+.popover .popover-item { display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px; border-radius: 10px; border: 0; background: none; cursor: pointer; color: var(--danger-text); font: inherit; }
+.popover .popover-item:hover { background: var(--danger-soft); }
+/* Yordamchi biriktirilganda kontent torayadi: ustunlarni moslaymiz */
+.search-btn kbd { white-space: nowrap; }
+.search-btn { min-width: 0; }
+.search-btn > :not(kbd) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1760px) {
+  .app.ai-pinned .grid-main, .app.ai-pinned .grid-main[style] { grid-template-columns: minmax(0, 1fr) !important; }
+  .app.ai-pinned .side-panel { position: static; }
+}
+@media (max-width: 1560px) {
+  .app.ai-pinned .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app.ai-pinned .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app.ai-pinned .hero { grid-template-columns: minmax(0, 1fr); }
+  .app.ai-pinned .hero-art { display: none; }
+  .app.ai-pinned .attention { grid-template-columns: minmax(0, 1fr); }
+}

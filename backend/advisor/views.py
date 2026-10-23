@@ -71,6 +71,7 @@ def product_suggest(request):
 class AskSerializer(serializers.Serializer):
     question = serializers.CharField(max_length=500)
     history = serializers.ListField(child=serializers.DictField(), required=False, default=list)
+    page = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
 
 
 @api_view(["POST"])
@@ -78,7 +79,8 @@ class AskSerializer(serializers.Serializer):
 def ask(request):
     s = AskSerializer(data=request.data)
     s.is_valid(raise_exception=True)
-    return Response(services.ask(request.user.shop, s.validated_data["question"], s.validated_data["history"]))
+    d = s.validated_data
+    return Response(services.ask(request.user.shop, d["question"], d["history"], d["page"]))
 
 
 @api_view(["GET"])

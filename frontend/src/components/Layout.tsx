@@ -91,6 +91,43 @@ function Notifications({ items }: { items: Dashboard['attention'] }) {
   )
 }
 
+function UserMenu({ name, role, shop, onLogout }: { name: string; role: string; shop: string; onLogout: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button className="user-chip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="avatar" aria-hidden="true">{initials(name)}</span>
+        <span style={{ textAlign: 'left' }}>
+          <b style={{ fontSize: 14 }}>{name}</b>
+          <small>{role}</small>
+        </span>
+        <Icon name="down" size={16} />
+      </button>
+      {open && (
+        <div className="popover" role="menu" style={{ width: 240 }}>
+          <div className="sub" style={{ padding: '6px 10px 8px' }}>{shop}</div>
+          <Link to="/sozlamalar" role="menuitem" onClick={() => setOpen(false)}><Icon name="settings" size={18} /> Sozlamalar</Link>
+          <Link to="/hisobotlar" role="menuitem" onClick={() => setOpen(false)}><Icon name="chart" size={18} /> Hisobotlar</Link>
+          <button className="popover-item" role="menuitem" onClick={onLogout}><Icon name="logout" size={18} /> Chiqish</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Layout() {
   const { user, logout } = useAuth()
   const { param } = useStore()
@@ -98,6 +135,7 @@ export function Layout() {
   const [summary, setSummary] = useState<Dashboard | null>(null)
   const [sheet, setSheet] = useState(false)
   const [palette, setPalette] = useState(false)
+  const [aiPinned, setAiPinned] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -133,7 +171,7 @@ export function Layout() {
   )
 
   return (
-    <div className={`app ${collapsed ? 'collapsed' : ''}`}>
+    <div className={`app ${collapsed ? 'collapsed' : ''} ${aiPinned && !collapsed ? 'ai-pinned' : ''}`}>
       <a href="#main" className="skip-link">Asosiy qismga o'tish</a>
 
       <aside className="sidebar" aria-label="Asosiy menyu">
@@ -174,18 +212,12 @@ export function Layout() {
       <main className="main" id="main" ref={mainRef} tabIndex={-1}>
         <div className="desk-top">
           <button className="search-btn" onClick={() => setPalette(true)} aria-keyshortcuts="Control+K">
-            <Icon name="search" size={18} /> Tovar, sahifa yoki amal qidirish…
+            <Icon name="search" size={18} /> <span>Tovar, sahifa yoki amal qidirish…</span>
             <kbd>Ctrl K</kbd>
           </button>
           <div className="spacer" />
           <Notifications items={summary?.attention ?? []} />
-          <div className="user-chip">
-            <span className="avatar" aria-hidden="true">{initials(user?.full_name || user?.shop.name || 'M')}</span>
-            <span>
-              <b style={{ fontSize: 14 }}>{user?.full_name || 'Foydalanuvchi'}</b>
-              <small>{user ? ROLE[user.role] : ''}</small>
-            </span>
-          </div>
+          <UserMenu name={user?.full_name || 'Foydalanuvchi'} role={user ? ROLE[user.role] : ''} shop={user?.shop.name ?? ''} onLogout={logout} />
         </div>
         <div className="page" key={location.pathname}>
           <Outlet />
@@ -222,7 +254,7 @@ export function Layout() {
       )}
 
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
-      {!collapsed && <Assistant />}
+      {!collapsed && <Assistant onPinnedChange={setAiPinned} />}
     </div>
   )
 }

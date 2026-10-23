@@ -9,6 +9,7 @@ import { StockMatrix } from '../components/StockMatrix'
 import { date, initials, num, som, variantLabel } from '../format'
 import { useApi } from '../hooks'
 import type { Movement, Page, Product, Variant, Warehouse } from '../types'
+import { useDialog } from '../components/Dialog'
 
 const KIND_ICON: Record<Movement['kind'], { icon: string; cls: string }> = {
   receipt: { icon: 'arrowDown', cls: 'ico-ok' },
@@ -28,6 +29,7 @@ export function ProductDetailPage() {
   const sales = useApi<{ units: number; series: { date: string; units: number }[] }>(`/products/${id}/sales/?days=30`)
   const [warehouse, setWarehouse] = useState<number | undefined>()
   const [msg, setMsg] = useState<string | null>(null)
+  const dialog = useDialog()
 
   if (error) return <div className="alert alert-error">{error}</div>
   if (!p) return <div className="loading">Yuklanmoqda…</div>
@@ -39,13 +41,27 @@ export function ProductDetailPage() {
   }))
 
   async function archive() {
-    if (!confirm(`"${p!.name}" o'chirilsinmi? Harakatlari bo'lsa arxivga o'tadi.`)) return
+    const ok = await dialog.confirm({
+      title: `"${p!.name}" o'chirilsinmi?`,
+      text: "Kirim yoki savdo tarixi bo'lsa, tovar o'chirilmaydi, arxivga o'tadi.",
+      ok: "O'chirish",
+      danger: true,
+    })
+    if (!ok) return
     await api(`/products/${p!.id}/`, { method: 'DELETE' })
     navigate('/tovarlar')
   }
 
   async function setDiscount() {
-    const raw = prompt('Chegirma foizi (0 = olib tashlash)', String(p!.discount_percent || 20))
+    const raw = await dialog.prompt({
+      title: `${p!.name}: chegirma`,
+      label: 'Chegirma foizi',
+      value: String(p!.discount_percent || 20),
+      hint: "0 yozsangiz chegirma olib tashlanadi. Ko'pi bilan 90%.",
+      numeric: true,
+      suffix: '%',
+      ok: 'Qo\'llash',
+    })
     if (raw === null) return
     const value = Math.min(Math.max(Number(raw.replace(/\D/g, '') || 0), 0), 90)
     await api('/stale/discount/', { method: 'POST', body: { product: p!.id, discount: value } })
@@ -56,7 +72,14 @@ export function ProductDetailPage() {
   async function correct(v: Variant, qty: number) {
     if (!warehouse) return
     const name = byWarehouse.find((w) => w.id === warehouse)?.name
-    const raw = prompt(`${variantLabel(v)} · ${name}\nSanalgan haqiqiy soni:`, String(qty))
+    const raw = await dialog.prompt({
+      title: `Qoldiqni to'g'rilash: ${variantLabel(v)}`,
+      label: `${name}dagi sanalgan haqiqiy soni`,
+      value: String(qty),
+      hint: `Hozir tizimda ${qty} dona. Farq "Tuzatish" sifatida tarixga yoziladi.`,
+      numeric: true,
+      suffix: 'dona',
+    })
     if (raw === null || raw.trim() === '') return
     try {
       await api('/stock/adjust/', { method: 'POST', body: { variant: v.id, warehouse, quantity: Number(raw.replace(/\D/g, '') || 0), note: 'Sanash' } })

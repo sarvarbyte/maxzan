@@ -63,7 +63,11 @@ async function refreshAccess(): Promise<boolean> {
   return true
 }
 
-export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}, retry = true): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  retry = true,
+): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (tokens.access) headers.Authorization = `Bearer ${tokens.access}`
@@ -72,6 +76,7 @@ export async function api<T = unknown>(path: string, options: { method?: string;
     method: options.method ?? 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    signal: options.signal,
   })
 
   if (res.status === 401 && retry && tokens.refresh) {

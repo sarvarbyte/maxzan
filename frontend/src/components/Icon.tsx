@@ -34,6 +34,13 @@ const paths: Record<string, string> = {
   badge: 'M4 6h16v14H4zM9 3h6v4H9zM9 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 17c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 11h4M14 14h3',
   crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
   zap: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  pin: 'M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5M9 9l6 6M15 3l-1 3-4 4-5-1-2 2 4 4',
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  shrink: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
+  refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  stop: 'M7 7h10v10H7z',
+  sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
   flower: 'M12 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v6M12 14v8M5 5l4.5 4.5M14.5 14.5 19 19',
 }
 

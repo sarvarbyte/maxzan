@@ -7,6 +7,7 @@ import { axes, num, SEASONS, som } from '../format'
 import { useApi } from '../hooks'
 import type { Category, Product, Variant, Warehouse } from '../types'
 import { useToast } from '../components/Toast'
+import { useDialog } from '../components/Dialog'
 
 const COLOR_SUGGESTIONS = ['Oq', 'Qora', "Ko'k", 'Kulrang', 'Qizil', 'Jigarrang', 'Bej', 'Yashil']
 const SIZE_PRESETS: { label: string; sizes: string[] }[] = [
@@ -23,6 +24,7 @@ export function ProductFormPage() {
   const editing = Boolean(id)
   const navigate = useNavigate()
   const toast = useToast()
+  const dialog = useDialog()
   const categories = useApi<Category[]>('/categories/')
   const warehouses = useApi<Warehouse[]>('/warehouses/')
 
@@ -101,7 +103,7 @@ export function ProductFormPage() {
   }
 
   async function addCategory() {
-    const name = prompt('Yangi kategoriya nomi')?.trim()
+    const name = await dialog.prompt({ title: 'Yangi kategoriya', label: 'Kategoriya nomi', hint: "Masalan, Oyoq kiyim", ok: "Qo'shish" })
     if (!name) return
     try {
       const cat = await api<Category>('/categories/', { method: 'POST', body: { name } })

@@ -18,6 +18,13 @@ function preset(kind: 'month' | '7' | '30' | '90') {
   return { from: iso(start), to: iso(end) }
 }
 
+const PRESETS: ['7' | 'month' | '30' | '90', string][] = [
+  ['7', '7 kun'],
+  ['month', 'Shu oy'],
+  ['30', '30 kun'],
+  ['90', '90 kun'],
+]
+
 export function ReportsPage() {
   const { param } = useStore()
   const [range, setRange] = useState(preset('month'))
@@ -36,11 +43,16 @@ export function ReportsPage() {
           <input className="input" type="date" aria-label="Tugash sanasi" style={{ width: 'auto' }} value={range.to} min={range.from} onChange={(e) => setRange({ ...range, to: e.target.value })} />
         </div>
       </div>
-      <div className="chip-row">
-        <button className="chip-btn" onClick={() => setRange(preset('7'))}>7 kun</button>
-        <button className="chip-btn" onClick={() => setRange(preset('month'))}>Shu oy</button>
-        <button className="chip-btn" onClick={() => setRange(preset('30'))}>30 kun</button>
-        <button className="chip-btn" onClick={() => setRange(preset('90'))}>90 kun</button>
+      <div className="chip-row" role="group" aria-label="Davr">
+        {PRESETS.map(([kind, label]) => {
+          const p = preset(kind)
+          const active = p.from === range.from && p.to === range.to
+          return (
+            <button key={kind} className={`chip-btn ${active ? 'active' : ''}`} aria-pressed={active} onClick={() => setRange(p)}>
+              {label}
+            </button>
+          )
+        })}
       </div>
       {error && <div className="alert alert-error">{error}</div>}
       {loading && !data && <div className="loading">Yuklanmoqda…</div>}

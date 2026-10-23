@@ -7,9 +7,11 @@ import { Icon } from '../components/Icon'
 import { useStore } from '../store'
 import type { AdviceRun, Category, ProviderStatus, SeasonKey, Shop, Warehouse } from '../types'
 import { useToast } from '../components/Toast'
+import { useDialog } from '../components/Dialog'
 
 function SimpleList<T extends { id: number; name: string }>({ title, path, placeholder, extra, onChange }: { title: string; path: string; placeholder: string; extra?: (item: T) => string | null; onChange?: () => void }) {
   const { data, reload } = useApi<T[]>(path)
+  const dialog = useDialog()
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
 
@@ -28,7 +30,7 @@ function SimpleList<T extends { id: number; name: string }>({ title, path, place
   }
 
   async function remove(item: T) {
-    if (!confirm(`"${item.name}" o'chirilsinmi?`)) return
+    if (!(await dialog.confirm({ title: `"${item.name}" o'chirilsinmi?`, text: "Bog'liq ma'lumotlar bo'lsa, o'chirilmaydi.", ok: "O'chirish", danger: true }))) return
     try {
       await api(`${path}${item.id}/`, { method: 'DELETE' })
       reload()

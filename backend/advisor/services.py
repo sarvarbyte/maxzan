@@ -351,12 +351,21 @@ def _snapshot(shop) -> dict:
     }
 
 
-def ask(shop, question: str, history: list[dict] | None = None) -> dict:
+PAGES_UZ = {
+    "/": "Bosh sahifa", "/tovarlar": "Tovarlar", "/kirim": "Kirim", "/savdo": "Savdo", "/ombor": "Ombor",
+    "/astatka": "Astatka", "/buyurtma": "Buyurtma rejasi", "/hisobotlar": "Hisobotlar", "/sozlamalar": "Sozlamalar",
+}
+
+
+def ask(shop, question: str, history: list[dict] | None = None, page: str = "") -> dict:
     question = question.strip()[:500]
     context = _snapshot(shop)
+    where = PAGES_UZ.get("/" + page.strip("/").split("/")[0] if page.strip("/") else "/", "")
     messages = [
-        {"role": "system", "content": SYSTEM_UZ + " Javob 120 so'zdan oshmasin. Ma'lumotda yo'q narsani "
-         "'bu haqda ma'lumot yo'q' deb ayt. Kerak bo'lsa ro'yxat ishlat."},
+        {"role": "system", "content": SYSTEM_UZ + " Avval 1 gapda asosiy javobni ber, keyin kerak bo'lsa ko'pi bilan "
+         "5 qatorlik ro'yxat. Jami 90 so'zdan oshmasin. Uzun hisob-kitob yozma, faqat natijani ayt. "
+         "Ma'lumotda yo'q narsani 'bu haqda ma'lumot yo'q' deb ayt."
+         + (f" Foydalanuvchi hozir '{where}' oynasida." if where else "")},
         {"role": "system", "content": f"Do'konning hozirgi holati (JSON): {context}"},
     ]
     for h in (history or [])[-6:]:

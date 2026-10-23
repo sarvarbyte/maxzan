@@ -9,7 +9,7 @@ from pathlib import Path
 
 from django.utils import timezone
 from reportlab.graphics.charts.barcharts import VerticalBarChart
-from reportlab.graphics.shapes import Drawing, Polygon, PolyLine, Rect, String
+from reportlab.graphics.shapes import Drawing, Polygon, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -250,23 +250,15 @@ def revenue_chart(series, trend=None):
     chart.categoryAxis.labels.fontSize = 6.5
     chart.categoryAxis.strokeColor = BORDER
     d.add(chart)
-    # Trend chizig'i: tushumning 3 kunlik o'rtachasi (o'sish yoki pasayish yo'nalishini ko'rsatadi)
-    if len(rev) >= 3:
-        win = 7 if len(rev) > 30 else 3
-        avg = [sum(rev[max(0, i - win + 1): i + 1]) / len(rev[max(0, i - win + 1): i + 1]) for i in range(len(rev))]
-        step = chart.width / len(rev)
-        pts = []
-        for i, v in enumerate(avg):
-            pts += [chart.x + step * (i + 0.5), chart.y + chart.height * (v / vmax)]
-        d.add(PolyLine(pts, strokeColor=AMBER, strokeWidth=1.4, strokeDashArray=[3, 2]))
     # legenda
     lx = 14 * mm
     direction = {"up": "o'smoqda", "flat": "barqaror", "down": "pasaymoqda"}[(trend or {}).get("direction", "flat")]
-    trend_label = f"Trend ({7 if len(series) > 30 else 3} kunlik o'rtacha): {direction}"
-    for label, color in (("Tushum", DARK), ("Foyda", MINT), (trend_label, AMBER)):
+    for label, color in (("Tushum", DARK), ("Foyda", MINT)):
         d.add(Polygon([lx, h - 5, lx + 7, h - 5, lx + 7, h - 12, lx, h - 12], fillColor=color, strokeColor=None))
         d.add(String(lx + 10, h - 11.5, label, fontName="Maxzan", fontSize=7.5, fillColor=MUTED))
         lx += 10 + len(label) * 4.2 + 14
+    d.add(String(w, h - 11.5, f"Trend: {direction}", fontName="Maxzan-Bold", fontSize=7.5, textAnchor="end",
+                 fillColor={"o'smoqda": GREEN, "barqaror": MUTED, "pasaymoqda": AMBER}[direction]))
     d.add(String(chart.x - 2, chart.y + chart.height + 4, "mln so'm", fontName="Maxzan", fontSize=6.5, fillColor=MUTED, textAnchor="end"))
     return d
 

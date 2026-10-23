@@ -25,19 +25,13 @@ export function ChangeChip({ label, value, partial = false }: { label: string; v
 
 /** Tushum (to'q yashil) va foyda (och yashil) yonma-yon ustunlar + 3 kunlik o'rtacha trend chizig'i. */
 const TREND_TEXT = { up: "o'smoqda", flat: 'barqaror', down: 'pasaymoqda' }
+const TREND_ARROW = { up: '▲', flat: '■', down: '▼' }
 const TREND_COLOR = { up: '#0b8a5f', flat: '#56655e', down: '#b45309' }
 
 export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[]; height?: number; trend?: Trend }) {
   const max = Math.max(1, ...data.map((d) => d.revenue))
   const every = Math.ceil(data.length / 10)
-  // Uzun davrda 7 kunlik, qisqasida 3 kunlik sirg'aluvchi o'rtacha: tasodifiy kunlar chiziqni buzmaydi
-  const win = data.length > 30 ? 7 : 3
-  const avg = data.map((_, i) => {
-    const slice = data.slice(Math.max(0, i - win + 1), i + 1)
-    return slice.reduce((s, d) => s + d.revenue, 0) / slice.length
-  })
   const n = data.length
-  const trendPoints = avg.map((v, i) => `${((i + 0.5) / n) * 100},${100 - (v / max) * 100}`).join(' ')
   const direction = trend?.direction ?? 'flat'
   return (
     <div>
@@ -45,30 +39,12 @@ export function RevenueChart({ data, height = 180, trend }: { data: SeriesPoint[
         <span><i style={{ background: 'var(--green-dark)' }} /> Tushum</span>
         <span><i style={{ background: '#7cc4a6' }} /> Foyda</span>
         {n >= 3 && (
-          <span title={`Chiziq: ${win} kunlik o'rtacha. Yo'nalish butun davr bo'yicha hisoblangan.`}>
-            <i className="trend-key" style={{ borderTopColor: TREND_COLOR[direction] }} />{' '} Trend: <b style={{ color: TREND_COLOR[direction] }}>{TREND_TEXT[direction]}</b>
+          <span title="Yo'nalish butun davr bo'yicha hisoblangan">
+            Trend: <b style={{ color: TREND_COLOR[direction] }}>{TREND_ARROW[direction]} {TREND_TEXT[direction]}</b>
           </span>
         )}
       </div>
       <div className="bars-wrap" style={{ height }}>
-        {n >= 3 && (
-          <svg className="trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {/* Oq "halo" chiziq: to'q ustunlar ustida ham aniq ko'rinadi */}
-            <polyline points={trendPoints} fill="none" stroke="#fff" strokeOpacity="0.9" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
-            <polyline points={trendPoints} fill="none" stroke={TREND_COLOR[direction]} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="trend-path" />
-          </svg>
-        )}
-        {n >= 3 && (
-          <div className="trend-dots" aria-hidden="true">
-            {avg.map((v, i) => (
-              <span
-                key={i}
-                style={{ left: `${((i + 0.5) / n) * 100}%`, top: `${100 - (v / max) * 100}%`, background: TREND_COLOR[direction] }}
-                title={`${dayLabel(data[i].date)}: ${win} kunlik o'rtacha ${som(Math.round(v))}`}
-              />
-            ))}
-          </div>
-        )}
       <div className="bars" style={{ height }} role="img" aria-label={`Kunlik tushum va foyda grafigi, ${data.length} kun. Eng yuqori tushum ${som(max)}.`}>
         {data.map((d, i) => (
           <div key={d.date} className="bar-group" style={{ ['--i' as string]: i }} title={`${dayLabel(d.date)}: tushum ${som(d.revenue)}, foyda ${som(d.profit)}`}>

@@ -7,6 +7,7 @@ urlpatterns = [
     path("api/health/", lambda request: JsonResponse({"status": "ok"})),
     path("api/auth/", include("accounts.urls")),
     path("api/", include("insights.urls")),
+    path("api/", include("advisor.urls")),
     path("api/", include("sales.urls")),
     path("api/", include("inventory.urls")),
 ]

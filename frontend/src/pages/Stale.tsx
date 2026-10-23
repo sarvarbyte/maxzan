@@ -7,7 +7,7 @@ import { RiskBadge } from '../components/StatusBadge'
 import { date, initials, num, som } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
-import type { RiskLevel, StaleItem, StaleResponse } from '../types'
+import type { AdviceItem, AdviceResponse, RiskLevel, StaleItem, StaleResponse } from '../types'
 import { useToast } from '../components/Toast'
 
 const TABS: { value: RiskLevel | ''; label: string }[] = [
@@ -17,7 +17,15 @@ const TABS: { value: RiskLevel | ''; label: string }[] = [
   { value: 'watch', label: 'Kuzatish' },
 ]
 
-function WhyPanel({ item, onApplied }: { item: StaleItem; onApplied: () => void }) {
+const ADVICE_TITLE: Record<AdviceItem['action'], string> = {
+  discount: 'chegirma',
+  transfer: "boshqa do'konga ko'chirish",
+  promo: 'aksiya',
+  hold: 'kutish',
+  return: 'yetkazib beruvchiga qaytarish',
+}
+
+function WhyPanel({ item, advice, onApplied }: { item: StaleItem; advice?: AdviceItem; onApplied: () => void }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
@@ -54,7 +62,33 @@ function WhyPanel({ item, onApplied }: { item: StaleItem; onApplied: () => void 
         {item.last_sale && <li className="sub">Oxirgi savdo sanasi: {date(item.last_sale)}</li>}
       </ul>
 
-      {item.action === 'discount' || item.action === 'promo' ? (
+      {advice ? (
+        <div className="reco">
+          <span className="advice-src"><Icon name="zap" size={13} /> Aqlli tahlil</span>
+          <b style={{ display: 'block', margin: '4px 0' }}>
+            Tavsiya: {ADVICE_TITLE[advice.action]}{advice.action === 'discount' ? ` ${advice.discount}%` : ''}{advice.target ? ` (${advice.target})` : ''}.
+          </b>
+          <p style={{ margin: '0 0 12px', fontSize: 14 }}>{advice.text}</p>
+          {advice.action === 'discount' && advice.discount > 0 && (
+            <>
+              <div className="sub" style={{ marginBottom: 10 }}>
+                Taxminiy qaytadigan pul: {som(Math.round((item.expected_return / (100 - item.discount)) * (100 - advice.discount)))}
+              </div>
+              <button className="btn btn-primary btn-block" disabled={busy || item.current_discount === advice.discount} onClick={() => discount(advice.discount)}>
+                {item.current_discount === advice.discount ? 'Chegirma qo\'llangan' : `${advice.discount}% chegirmani qo'llash`}
+              </button>
+            </>
+          )}
+          {advice.action === 'transfer' && (
+            <Link className="btn btn-primary btn-block" to={`/ombor?product=${item.product}`}>Ko'chirish</Link>
+          )}
+          {advice.action !== 'transfer' && (
+            <Link to={`/ombor?product=${item.product}`} style={{ display: 'block', textAlign: 'center', marginTop: 10, fontSize: 14, fontWeight: 600 }}>
+              Boshqa do'konga ko'chirish
+            </Link>
+          )}
+        </div>
+      ) : item.action === 'discount' || item.action === 'promo' ? (
         <div className="reco">
           <b>Tavsiya: {item.discount}% chegirma.</b>
           <div className="sub" style={{ margin: '4px 0 12px' }}>
@@ -94,6 +128,7 @@ export function StalePage() {
   const { param } = useStore()
   const [params, setParams] = useSearchParams()
   const { data, loading, error, reload } = useApi<StaleResponse>(`/stale/?${param}`)
+  const advice = useApi<AdviceResponse>('/advice/')
   const [tab, setTab] = useState<RiskLevel | ''>('')
   const selectedId = Number(params.get('product')) || null
   const items = data?.items.filter((i) => !tab || i.level === tab) ?? []
@@ -183,7 +218,7 @@ export function StalePage() {
                 </table>
               </div>
             </div>
-            {selected && <WhyPanel key={selected.product} item={selected} onApplied={reload} />}
+            {selected && <WhyPanel key={selected.product} item={selected} advice={advice.data?.stale[selected.product]} onApplied={reload} />}
           </div>
         </>
       )}

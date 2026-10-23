@@ -64,7 +64,7 @@ npm run dev
 ## Testlar
 
 ```bash
-cd backend && uv run pytest        # 25 ta API testi
+cd backend && uv run pytest        # 34 ta API testi (AI soxta server bilan sinaladi)
 cd frontend && npm run check       # TypeScript (strict) + lint + 7 ta unit test
 cd frontend && npm run build && npm run preview   # production build: http://localhost:4173
 ```
@@ -129,6 +129,31 @@ Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga y
 | `reports/?from=&to=&warehouse=` | Hisobot |
 | `products/{id}/sales/` | Tovarning kunlik savdosi |
 | `auth/shop/` | Do'kon sozlamalari (mavsumlar, chegaralar) |
+
+## Aqlli tavsiyalar (AI)
+
+Tekin AI API'lar bilan ishlaydi. Navbat bilan zaxira: **Groq → Gemini → OpenRouter → qoidaga asoslangan tavsiya**.
+Provayder "band" (429/5xx) yoki 8 soniyada javob bermasa, keyingisiga o'tiladi va u 90 soniya chetlab o'tiladi.
+
+Ulash: `backend/.env` fayliga bitta yoki bir nechta kalit yozing va ilovani qayta oching.
+
+```
+GROQ_API_KEY=...        # console.groq.com
+GEMINI_API_KEY=...      # aistudio.google.com
+OPENROUTER_API_KEY=...  # openrouter.ai
+# Model nomlari o'zgarsa: GROQ_MODEL, GEMINI_MODEL, OPENROUTER_MODEL
+```
+
+| Imkoniyat | Qayerda | AI bo'lmasa |
+|---|---|---|
+| Astatka bo'yicha tavsiya (chegirma, ko'chirish, aksiya, kutish, qaytarish) | Astatka → "Nega xavfli?" | Qoida bo'yicha tavsiya |
+| Buyurtma rejasi: qachon tugaydi, nechta olish kerak | "Buyurtma rejasi" oynasi | Hisob o'zi o'zgarmaydi, xulosa qoida bo'yicha yoziladi |
+| Tovar nomidan kategoriya, mavsum, rang va o'lcham taklifi | Yangi tovar → "To'ldirish" | Nomdagi kalit so'zlar bo'yicha |
+| Savol-javob yordamchisi | Har sahifada "Yordamchi" tugmasi | "Hozir javob bera olmadi" xabari |
+
+Astatka va buyurtma tavsiyalari **fonda** (har 3 soatda) tayyorlanib bazaga yoziladi, sahifa AI'ni kutmaydi.
+Cron uchun: `uv run python manage.py refresh_advice`. Holatni Sozlamalar → "Aqlli tavsiyalar" kartasida ko'rasiz.
+Raqamlar (sotuv tezligi, qoldiq, buyurtma soni) har doim bazadan hisoblanadi; AI faqat tushuntiradi va tavsiya beradi.
 
 ## Keyingi qadamlar
 

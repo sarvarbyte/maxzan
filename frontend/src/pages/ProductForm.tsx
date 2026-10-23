@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { ChipsInput } from '../components/ChipsInput'
+import { Icon } from '../components/Icon'
 import { axes, num, SEASONS, som } from '../format'
 import { useApi } from '../hooks'
 import type { Category, Product, Variant, Warehouse } from '../types'
@@ -73,6 +74,32 @@ export function ProductFormPage() {
     })
   }
 
+  const [suggesting, setSuggesting] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
+
+  /** Nomidan kategoriya, mavsum, ranglar va o'lcham to'plamini taklif qiladi (AI yoki qoida). */
+  async function smartFill() {
+    if (!form.name.trim()) return
+    setSuggesting(true)
+    try {
+      const s = await api<{ category: string | null; season: string; sizes: string | null; colors: string[]; note: string; source: string }>(
+        '/advice/product-suggest/',
+        { method: 'POST', body: { name: form.name } },
+      )
+      const cat = categories.data?.find((c) => c.name === s.category)
+      setForm((f) => ({ ...f, category: cat ? String(cat.id) : f.category, season: s.season || f.season }))
+      if (s.colors.length) setColors((cur) => (cur.length ? cur : s.colors))
+      const preset = { clothes: SIZE_PRESETS[0], shoes: SIZE_PRESETS[1], pants: SIZE_PRESETS[2] }[s.sizes ?? ''] as (typeof SIZE_PRESETS)[number] | undefined
+      if (preset) setSizes((cur) => (cur.length ? cur : preset.sizes))
+      setHint(s.note || (s.source === 'rule' ? "Nomdagi so'zlarga qarab to'ldirildi. Tekshirib chiqing." : "To'ldirildi. Tekshirib chiqing."))
+      toast("Maydonlar to'ldirildi")
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSuggesting(false)
+    }
+  }
+
   async function addCategory() {
     const name = prompt('Yangi kategoriya nomi')?.trim()
     if (!name) return
@@ -133,7 +160,15 @@ export function ProductFormPage() {
           <h2>Asosiy ma'lumot</h2>
           <div className="field">
             <label htmlFor="pro-nomi">Nomi *</label>
-            <input id="pro-nomi" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Masalan, Klassik ko'ylak" required />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input id="pro-nomi" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Masalan, Klassik ko'ylak" required />
+              {!editing && (
+                <button type="button" className="btn" onClick={smartFill} disabled={suggesting || !form.name.trim()} title="Nomidan kategoriya, mavsum, rang va o'lchamlarni taklif qilish">
+                  <Icon name="zap" size={16} /> {suggesting ? '…' : "To'ldirish"}
+                </button>
+              )}
+            </div>
+            {hint && <span className="hint" role="status">{hint}</span>}
           </div>
           <div className="field">
             <label htmlFor="pro-artikul">Artikul</label>

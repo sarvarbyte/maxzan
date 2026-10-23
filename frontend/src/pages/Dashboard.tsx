@@ -165,7 +165,7 @@ export function DashboardPage() {
             <section className="card" aria-labelledby="low-h">
               <div className="card-head">
                 <h2 id="low-h">Kam qolgan tovarlar</h2>
-                <Link to="/tovarlar?status=low">Barchasi ({data.low_stock.count})</Link>
+                <Link to="/buyurtma">Buyurtma rejasi →</Link>
               </div>
               {data.low_stock.items.length === 0 && <p className="sub">Hozircha tugayotgan tovar yo'q.</p>}
               <ul className="list mini-list">

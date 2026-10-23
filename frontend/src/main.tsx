@@ -10,6 +10,7 @@ import { ProductDetailPage } from './pages/ProductDetail'
 import { ProductFormPage } from './pages/ProductForm'
 import { ProductsPage } from './pages/Products'
 import { ReceiptFormPage, ReceiptsPage } from './pages/Receipts'
+import { ReorderPage } from './pages/Reorder'
 import { ReportsPage } from './pages/Reports'
 import { SalePage } from './pages/Sale'
 import { SettingsPage } from './pages/Settings'
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="kirim/yangi" element={<ReceiptFormPage />} />
             <Route path="savdo" element={<SalePage />} />
             <Route path="astatka" element={<StalePage />} />
+            <Route path="buyurtma" element={<ReorderPage />} />
             <Route path="ombor" element={<WarehousesPage />} />
             <Route path="hisobotlar" element={<ReportsPage />} />
             <Route path="sozlamalar" element={<SettingsPage />} />

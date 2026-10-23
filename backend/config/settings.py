@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "inventory",
     "sales",
     "insights",
+    "advisor",
 ]
 
 MIDDLEWARE = [
@@ -119,3 +120,32 @@ SIMPLE_JWT = {
 # Frontend dev serveri Vite proxy orqali ishlaydi, shuning uchun CORS faqat
 # alohida domen kerak bo'lganda yoqiladi.
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "")
+
+# --- AI maslahatchi -------------------------------------------------------
+# Kalitlar faqat .env faylida saqlanadi. Kalit berilmagan provayder o'tkazib yuboriladi;
+# hech biri ishlamasa, qoidaga asoslangan tavsiyalar ko'rsatiladi.
+AI_PROVIDERS = [
+    {
+        "name": "groq",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "key": os.environ.get("GROQ_API_KEY", ""),
+        "model": os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+    },
+    {
+        "name": "gemini",
+        "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "key": os.environ.get("GEMINI_API_KEY", ""),
+        "model": os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
+    },
+    {
+        "name": "openrouter",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "key": os.environ.get("OPENROUTER_API_KEY", ""),
+        "model": os.environ.get("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free"),
+    },
+]
+AI_TIMEOUT_SECONDS = float(os.environ.get("AI_TIMEOUT_SECONDS", "8"))
+# Xato bergan provayder shuncha soniya chetlab o'tiladi ("band" bo'lsa qayta-qayta urinmaslik uchun).
+AI_COOLDOWN_SECONDS = int(os.environ.get("AI_COOLDOWN_SECONDS", "90"))
+# Fonda tayyorlangan tavsiyalar shuncha soatdan keyin yangilanadi.
+AI_REFRESH_HOURS = float(os.environ.get("AI_REFRESH_HOURS", "3"))

@@ -164,3 +164,25 @@ export type Transfer = {
   total_quantity: number
   created_at: string
 }
+
+export type AdviceItem = { action: 'discount' | 'transfer' | 'promo' | 'hold' | 'return'; discount: number; target: string; text: string; provider: string; updated_at: string }
+export type AdviceRun = { ok: boolean; provider: string; finished_at: string; summary: string } | null
+export type AdviceResponse = { stale: Record<number, AdviceItem>; runs: { stale: AdviceRun; reorder: AdviceRun }; ai_enabled: boolean }
+
+export type ReorderRow = {
+  variant: number
+  product: number
+  name: string
+  sku: string
+  variant_label: string
+  quantity: number
+  sold_28: number
+  per_day: number
+  days_left: number
+  order_qty: number
+  cost: number
+  urgent: boolean
+}
+export type ReorderResponse = { lead_days: number; cover_days: number; items: ReorderRow[]; summary: string; source: string }
+
+export type ProviderStatus = { name: string; model: string; configured: boolean; cooling_down: boolean; last_ok: boolean | null; last_error: string | null; last_ms: number | null }

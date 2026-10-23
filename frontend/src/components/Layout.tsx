@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { initials, phone } from '../format'
 import { useStore } from '../store'
 import type { Dashboard } from '../types'
+import { Assistant } from './Assistant'
 import { CommandPalette } from './CommandPalette'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
@@ -18,6 +19,7 @@ const MAIN: NavItem[] = [
   { to: '/savdo', label: 'Savdo', icon: 'cart' },
   { to: '/ombor', label: 'Ombor', icon: 'store' },
   { to: '/astatka', label: 'Astatka', icon: 'clock', badge: true },
+  { to: '/buyurtma', label: 'Buyurtma rejasi', icon: 'zap' },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'chart' },
 ]
 const SOON = [
@@ -220,6 +222,7 @@ export function Layout() {
       )}
 
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
+      {!collapsed && <Assistant />}
     </div>
   )
 }

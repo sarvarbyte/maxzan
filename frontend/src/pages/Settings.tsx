@@ -1,11 +1,11 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { phone } from '../format'
+import { date, phone } from '../format'
 import { useApi } from '../hooks'
 import { Icon } from '../components/Icon'
 import { useStore } from '../store'
-import type { Category, SeasonKey, Shop, Warehouse } from '../types'
+import type { AdviceRun, Category, ProviderStatus, SeasonKey, Shop, Warehouse } from '../types'
 import { useToast } from '../components/Toast'
 
 function SimpleList<T extends { id: number; name: string }>({ title, path, placeholder, extra, onChange }: { title: string; path: string; placeholder: string; extra?: (item: T) => string | null; onChange?: () => void }) {
@@ -179,6 +179,68 @@ function ShopSettings() {
   )
 }
 
+const PROVIDER_LABEL: Record<string, string> = { groq: 'Groq', gemini: 'Google Gemini', openrouter: 'OpenRouter' }
+
+function AISettings() {
+  const toast = useToast()
+  const { user } = useAuth()
+  const { data, reload } = useApi<{ providers: ProviderStatus[]; runs: { stale: AdviceRun; reorder: AdviceRun } }>('/advice/status/')
+  const configured = data?.providers.filter((p) => p.configured).length ?? 0
+
+  async function refreshNow() {
+    try {
+      const r = await api<{ started: boolean }>('/advice/refresh/', { method: 'POST' })
+      toast(r.started ? 'Tavsiyalar fonda yangilanmoqda' : 'Yangilash allaqachon ketmoqda yoki AI sozlanmagan')
+      setTimeout(reload, 4000)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h2>Aqlli tavsiyalar (AI)</h2>
+        <span className={`badge ${configured ? 'badge-ok' : 'badge-out'}`}>{configured ? `${configured} ta ulangan` : 'ulanmagan'}</span>
+      </div>
+      <p className="sub" style={{ marginTop: -6 }}>
+        Navbat: birinchisi band bo'lsa keyingisiga o'tiladi. Hammasi ishlamasa, qoidaga asoslangan tavsiyalar ko'rsatiladi. Tavsiyalar fonda har 3 soatda yangilanadi.
+      </p>
+      {data?.providers.map((p, i) => (
+        <div key={p.name} className="ai-row">
+          <span className="sub" style={{ width: 18 }}>{i + 1}.</span>
+          <span style={{ flex: 1 }}>
+            <b>{PROVIDER_LABEL[p.name] ?? p.name}</b>
+            <div className="sub">{p.model}</div>
+          </span>
+          {!p.configured ? (
+            <span className="badge badge-out">kalit yo'q</span>
+          ) : p.cooling_down ? (
+            <span className="badge badge-low" title={p.last_error ?? ''}><Icon name="clock" size={13} /> band, kutilmoqda</span>
+          ) : p.last_ok === false ? (
+            <span className="badge badge-danger" title={p.last_error ?? ''}>xato: {p.last_error}</span>
+          ) : (
+            <span className="badge badge-ok"><Icon name="check" size={13} /> tayyor{p.last_ms ? ` · ${p.last_ms} ms` : ''}</span>
+          )}
+        </div>
+      ))}
+      {data?.runs.stale && (
+        <p className="sub">
+          Oxirgi yangilash: {date(data.runs.stale.finished_at)} · {data.runs.stale.ok ? `manba: ${data.runs.stale.provider || 'qoida'}` : 'AI javob bermadi, qoida ishlatildi'}
+        </p>
+      )}
+      {!configured && (
+        <div className="alert alert-info">
+          Ulash uchun <code>backend/.env</code> fayliga kalitlarni yozing (<code>GROQ_API_KEY</code>, <code>GEMINI_API_KEY</code>, <code>OPENROUTER_API_KEY</code>) va ilovani qayta oching. Bittasi ham yetadi.
+        </div>
+      )}
+      {user?.role === 'owner' && configured > 0 && (
+        <button className="btn btn-block" onClick={refreshNow}><Icon name="zap" size={16} /> Tavsiyalarni hozir yangilash</button>
+      )}
+    </div>
+  )
+}
+
 export function SettingsPage() {
   const store = useStore()
   return (
@@ -191,6 +253,7 @@ export function SettingsPage() {
         <div>
           <SimpleList<Warehouse> title="Do'konlar va omborlar" path="/warehouses/" placeholder="Masalan, 2-do'kon" extra={(w) => (w.is_default ? 'asosiy' : null)} onChange={store.reload} />
           <SimpleList<Category> title="Kategoriyalar" path="/categories/" placeholder="Masalan, Oyoq kiyim" />
+          <AISettings />
         </div>
       </div>
     </>

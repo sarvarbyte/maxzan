@@ -14,6 +14,7 @@ const PAGES: Item[] = [
   { key: 'p-new', label: 'Yangi tovar qo\'shish', icon: 'plus', to: '/tovarlar/yangi', group: 'Amallar' },
   { key: 'p-receipt', label: 'Yangi kirim', icon: 'inbox', to: '/kirim/yangi', group: 'Amallar' },
   { key: 'p-stale', label: 'Astatka', icon: 'clock', to: '/astatka', group: 'Sahifalar' },
+  { key: 'p-reorder', label: 'Buyurtma rejasi', icon: 'zap', to: '/buyurtma', group: 'Sahifalar' },
   { key: 'p-wh', label: 'Ombor va ko\'chirish', icon: 'store', to: '/ombor', group: 'Sahifalar' },
   { key: 'p-reports', label: 'Hisobotlar', icon: 'chart', to: '/hisobotlar', group: 'Sahifalar' },
   { key: 'p-settings', label: 'Sozlamalar', icon: 'settings', to: '/sozlamalar', group: 'Sahifalar' },

@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+from django.http import HttpResponse
+
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.decorators import api_view
@@ -86,3 +88,21 @@ def report(request):
     if (end - start) > timedelta(days=366):
         raise ValidationError("Davr bir yildan oshmasin.")
     return Response(analytics.report(request.user.shop, start, end, warehouse_param(request)))
+
+
+@api_view(["GET"])
+def report_pdf(request):
+    """Hisobotni Maxzan uslubidagi PDF qilib yuklab beradi."""
+    from .pdf import build_report_pdf
+
+    today = timezone.localdate()
+    start = date_param(request, "from", today.replace(day=1))
+    end = date_param(request, "to", today)
+    if start > end:
+        raise ValidationError("Boshlanish sanasi tugash sanasidan keyin bo'lmasin.")
+    if (end - start) > timedelta(days=366):
+        raise ValidationError("Davr bir yildan oshmasin.")
+    pdf = build_report_pdf(request.user.shop, start, end, warehouse_param(request))
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="maxzan-hisobot-{start}_{end}.pdf"'
+    return response

@@ -7,4 +7,5 @@ urlpatterns = [
     path("stale/", views.stale),
     path("stale/discount/", views.apply_discount),
     path("reports/", views.report),
+    path("reports/pdf/", views.report_pdf),
 ]

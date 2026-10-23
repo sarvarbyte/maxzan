@@ -64,7 +64,7 @@ npm run dev
 ## Testlar
 
 ```bash
-cd backend && uv run pytest        # 35 ta API testi (AI soxta server bilan sinaladi)
+cd backend && uv run pytest        # 37 ta API testi (AI soxta server bilan sinaladi)
 cd frontend && npm run check       # TypeScript (strict) + lint + 7 ta unit test
 cd frontend && npm run build && npm run preview   # production build: http://localhost:4173
 ```
@@ -86,7 +86,7 @@ Sifat baholashi (ISO/IEC 25010, WCAG 2.1 AA, Lighthouse, Nielsen, OWASP): [docs/
 | Kirim | Tovarni topib, matritsaga sonlarni yozish |
 | Astatka | Xavf darajalari (yuqori, o'rtacha, kuzatish), "Nega xavfli?" izohi, bir bosishda chegirma |
 | Ombor | Do'kon kartochkalari, ko'chirish tavsiyalari, omborlararo ko'chirish |
-| Hisobotlar | Davr bo'yicha tushum, foyda (tannarx bo'lmasa "taxminiy"), eng ko'p va eng kam sotilganlar, kategoriyalar, to'lov turlari |
+| Hisobotlar | Davr bo'yicha tushum, foyda (tannarx bo'lmasa "taxminiy"), oldingi davrga nisbatan o'sish/kamayish, eng ko'p va eng kam sotilganlar, kategoriyalar, to'lov turlari, **PDF yuklab olish** (logo va brend ranglarida) |
 | Sozlamalar | Mavsum oylari, astatka chegaralari, do'konlar, kategoriyalar |
 
 Tepadagi **"Barcha do'konlar"** tanlagichi bosh sahifa, tovarlar, astatka va hisobotlarni bitta do'kon bo'yicha ko'rsatadi.
@@ -126,7 +126,8 @@ Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga y
 | `transfers/` | Omborlararo ko'chirish |
 | `dashboard/?warehouse=` | Bosh sahifa ma'lumotlari |
 | `stale/`, `stale/discount/` | Astatka ro'yxati va chegirma qo'yish |
-| `reports/?from=&to=&warehouse=` | Hisobot |
+| `reports/?from=&to=&warehouse=` | Hisobot (oldingi davr bilan solishtirish `compare` ichida) |
+| `reports/pdf/?from=&to=&warehouse=` | Hisobot PDF fayli |
 | `products/{id}/sales/` | Tovarning kunlik savdosi |
 | `auth/shop/` | Do'kon sozlamalari (mavsumlar, chegaralar) |
 

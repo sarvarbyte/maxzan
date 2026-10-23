@@ -750,3 +750,11 @@ button.user-chip:hover { background: #fff; border-color: var(--border); }
   .app.ai-pinned .hero-art { display: none; }
   .app.ai-pinned .attention { grid-template-columns: minmax(0, 1fr); }
 }
+/* Grafik ustidagi trend chizig'i (ustun yorliqlari uchun pastda 16px joy qoldiriladi) */
+.bars-wrap { position: relative; }
+.trend-line { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - 16px); width: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+.trend-key { display: inline-block; width: 14px !important; height: 0 !important; border-top: 2px dashed var(--warn); border-radius: 0 !important; vertical-align: middle; }
+.change-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.bars-wrap .bars { position: relative; z-index: 1; }
+.trend-line { z-index: 3; }
+.trend-path { opacity: 0; animation: fade 0.6s ease 0.7s forwards; filter: drop-shadow(0 0 1.5px #fff); }

@@ -63,6 +63,17 @@ async function refreshAccess(): Promise<boolean> {
   return true
 }
 
+/** Fayl yuklab olish (masalan, PDF): token bilan so'rov, javob Blob. */
+export async function apiBlob(path: string, retry = true): Promise<Blob> {
+  const res = await fetch(`/api${path}`, { headers: tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {} })
+  if (res.status === 401 && retry && (await refreshAccess())) return apiBlob(path, false)
+  if (!res.ok) {
+    const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()
+    throw new ApiError(res.status, data)
+  }
+  return res.blob()
+}
+
 export async function api<T = unknown>(
   path: string,
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},

@@ -227,6 +227,29 @@ def sales_totals(shop, start, end, warehouse=None) -> dict:
     }
 
 
+def pct_change(current: int, previous: int) -> int | None:
+    """Foizdagi o'zgarish; oldingi davr 0 bo'lsa solishtirib bo'lmaydi (None)."""
+    if not previous:
+        return None
+    return round((current - previous) * 100 / abs(previous))
+
+
+def compare_periods(shop, start_day: date, end_day: date, warehouse=None) -> dict:
+    """Tanlangan davrni xuddi shuncha uzunlikdagi oldingi davr bilan solishtiradi."""
+    length = (end_day - start_day).days + 1
+    prev_end = start_day - timedelta(days=1)
+    prev_start = prev_end - timedelta(days=length - 1)
+    cur = sales_totals(shop, _day_bounds(start_day)[0], _day_bounds(end_day)[1], warehouse)
+    prev = sales_totals(shop, _day_bounds(prev_start)[0], _day_bounds(prev_end)[1], warehouse)
+    return {
+        "days": length,
+        "previous_from": prev_start.isoformat(),
+        "previous_to": prev_end.isoformat(),
+        "previous": prev,
+        "change": {k: pct_change(cur[k], prev[k]) for k in ("revenue", "profit", "units", "checks", "avg_check")},
+    }
+
+
 def daily_series(shop, start_day: date, end_day: date, warehouse=None) -> list[dict]:
     start, _ = _day_bounds(start_day)
     _, end = _day_bounds(end_day)
@@ -373,6 +396,8 @@ def dashboard(shop, warehouse=None, days=14) -> dict:
         "low_stock": {"count": low_total, "items": low_rows},
         "attention": attention,
         "series": daily_series(shop, today - timedelta(days=days - 1), today, warehouse),
+        # Bugun hali tugamagan: solishtirish so'nggi to'liq kunlar bo'yicha (aks holda doim "kamaygan" chiqadi)
+        "series_compare": compare_periods(shop, today - timedelta(days=days), today - timedelta(days=1), warehouse),
         "warehouses": warehouse_stats(shop),
         "season": {
             "current": season, "current_label": SEASON_LABELS.get(season),
@@ -435,6 +460,7 @@ def report(shop, start_day: date, end_day: date, warehouse=None) -> dict:
         "from": start_day.isoformat(),
         "to": end_day.isoformat(),
         "totals": totals,
+        "compare": compare_periods(shop, start_day, end_day, warehouse),
         "series": daily_series(shop, start_day, end_day, warehouse),
         "top": top,
         "bottom": bottom,

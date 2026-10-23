@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { RevenueChart } from '../components/Charts'
+import { ChangeChip, RevenueChart } from '../components/Charts'
 import { Donut } from '../components/Donut'
 import { Icon } from '../components/Icon'
 import { StoreSelect } from '../components/Layout'
@@ -146,9 +146,14 @@ export function DashboardPage() {
 
           <div className="grid-main stretch stagger" style={{ marginBottom: 16 }}>
             <section className="card" aria-labelledby="chart-h">
-              <div className="card-head">
+              <div className="card-head" style={{ flexWrap: 'wrap' }}>
                 <h2 id="chart-h">Savdo va foyda</h2>
                 <Link to="/hisobotlar">So'nggi 14 kun · Hisobotlar →</Link>
+              </div>
+              <div className="change-row" style={{ marginTop: -6, marginBottom: 12 }}>
+                <ChangeChip label="Tushum" value={data.series_compare.change.revenue} />
+                <ChangeChip label="Foyda" value={data.series_compare.change.profit} />
+                <span className="sub">so'nggi 14 to'liq kun oldingi 14 kunga nisbatan</span>
               </div>
               <div className="chart-fill"><RevenueChart data={data.series} height={230} /></div>
             </section>

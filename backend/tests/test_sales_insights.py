@@ -134,3 +134,43 @@ def test_shop_settings(client, owner):
     assert bad.status_code == 400
     months = {"winter": [12, 1, 2], "spring": [3, 4, 5], "summer": [6, 7, 8], "autumn": [9, 10, 10]}
     assert client.patch("/api/auth/shop/", {"season_months": months}, format="json").status_code == 400
+
+
+def test_period_comparison(client, stocked, warehouse_id):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from inventory.models import Variant, Warehouse
+    from sales.services import create_sale
+    from accounts.models import Shop
+
+    shop = Shop.objects.get()
+    v = Variant.objects.get(pk=stocked["variants"][0]["id"])
+    wh = Warehouse.objects.get(pk=warehouse_id)
+    create_sale(shop=shop, warehouse=wh, items=[{"variant": v, "quantity": 1}], created_at=timezone.now() - timedelta(days=20))
+    create_sale(shop=shop, warehouse=wh, items=[{"variant": v, "quantity": 2}], created_at=timezone.now() - timedelta(days=2))
+    create_sale(shop=shop, warehouse=wh, items=[{"variant": v, "quantity": 1}])  # bugungi savdo solishtirishga kirmaydi
+
+    cmp = client.get("/api/dashboard/").data["series_compare"]
+    assert cmp["days"] == 14
+    assert cmp["previous"]["revenue"] == 189000
+    assert cmp["change"]["revenue"] == 100  # 2 dona vs 1 dona
+
+    today = timezone.localdate()
+    rep = client.get(f"/api/reports/?from={today}&to={today}").data
+    assert rep["compare"]["previous"]["revenue"] == 0 and rep["compare"]["change"]["revenue"] is None
+
+
+def test_report_pdf_download(client, stocked, warehouse_id):
+    from django.utils import timezone
+
+    client.post("/api/sales/", {"warehouse": warehouse_id, "items": [{"variant": stocked["variants"][0]["id"], "quantity": 1}]},
+                format="json")
+    today = timezone.localdate()
+    res = client.get(f"/api/reports/pdf/?from={today.replace(day=1)}&to={today}")
+    assert res.status_code == 200
+    assert res["Content-Type"] == "application/pdf"
+    assert "maxzan-hisobot-" in res["Content-Disposition"]
+    assert res.content[:5] == b"%PDF-" and len(res.content) > 5000
+    assert client.get(f"/api/reports/pdf/?from={today}&to={today.replace(day=1).replace(year=today.year - 2)}").status_code == 400

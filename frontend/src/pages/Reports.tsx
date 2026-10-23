@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { RevenueChart, ShareBars } from '../components/Charts'
+import { apiBlob } from '../api'
+import { ChangeChip, RevenueChart, ShareBars } from '../components/Charts'
 import { Icon } from '../components/Icon'
 import { StoreSelect } from '../components/Layout'
 import { initials, num, som } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
 import type { Report } from '../types'
+import { useToast } from '../components/Toast'
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 
@@ -29,6 +31,28 @@ export function ReportsPage() {
   const { param } = useStore()
   const [range, setRange] = useState(preset('month'))
   const { data, loading, error } = useApi<Report>(`/reports/?from=${range.from}&to=${range.to}&${param}`)
+  const toast = useToast()
+  const [pdfBusy, setPdfBusy] = useState(false)
+
+  async function downloadPdf() {
+    setPdfBusy(true)
+    try {
+      const blob = await apiBlob(`/reports/pdf/?from=${range.from}&to=${range.to}&${param}`)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `maxzan-hisobot-${range.from}_${range.to}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 2000)
+      toast('PDF hisobot yuklab olindi')
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    } finally {
+      setPdfBusy(false)
+    }
+  }
 
   return (
     <>
@@ -39,6 +63,9 @@ export function ReportsPage() {
         </div>
         <div className="actions">
           <StoreSelect />
+          <button className="btn btn-primary" onClick={downloadPdf} disabled={pdfBusy}>
+            <Icon name="download" size={18} /> {pdfBusy ? 'Tayyorlanmoqda…' : 'PDF yuklab olish'}
+          </button>
           <input className="input" type="date" aria-label="Boshlanish sanasi" style={{ width: 'auto' }} value={range.from} max={range.to} onChange={(e) => setRange({ ...range, from: e.target.value })} />
           <input className="input" type="date" aria-label="Tugash sanasi" style={{ width: 'auto' }} value={range.to} min={range.from} onChange={(e) => setRange({ ...range, to: e.target.value })} />
         </div>
@@ -62,25 +89,33 @@ export function ReportsPage() {
             <div className="card stat kpi">
               <span><Icon name="cart" size={16} /> Tushum</span>
               <b>{som(data.totals.revenue)}</b>
-              <small>{data.totals.checks} ta chek</small>
+              <span className="change-row"><ChangeChip label="" value={data.compare.change.revenue} /><small>{data.totals.checks} ta chek</small></span>
             </div>
             <div className="card stat kpi">
               <span><Icon name="wallet" size={16} /> Foyda{data.totals.missing_cost > 0 && ' (taxminiy)'}</span>
               <b>{som(data.totals.profit)}</b>
+              <ChangeChip label="" value={data.compare.change.profit} />
               <small>{data.totals.missing_cost > 0 ? `${data.totals.missing_cost} ta tovarda tannarx yo'q` : 'tannarx asosida'}</small>
             </div>
             <div className="card stat kpi">
               <span><Icon name="box" size={16} /> Sotilgan</span>
               <b>{num(data.totals.units)} dona</b>
+              <ChangeChip label="" value={data.compare.change.units} />
             </div>
             <div className="card stat kpi">
               <span><Icon name="receipt" size={16} /> O'rtacha chek</span>
               <b>{som(data.totals.avg_check)}</b>
+              <ChangeChip label="" value={data.compare.change.avg_check} />
             </div>
           </div>
 
           <div className="card" style={{ marginBottom: 16 }}>
-            <h2>Tushum va foyda</h2>
+            <div className="card-head" style={{ flexWrap: 'wrap' }}>
+              <h2>Tushum va foyda</h2>
+              <span className="sub">
+                Solishtirish: {data.compare.previous_from.split('-').reverse().join('.')} – {data.compare.previous_to.split('-').reverse().join('.')} ({som(data.compare.previous.revenue)})
+              </span>
+            </div>
             <RevenueChart data={data.series} height={220} />
           </div>
 

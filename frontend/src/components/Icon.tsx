@@ -41,6 +41,7 @@ const paths: Record<string, string> = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   stop: 'M7 7h10v10H7z',
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   flower: 'M12 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v6M12 14v8M5 5l4.5 4.5M14.5 14.5 19 19',
 }
 

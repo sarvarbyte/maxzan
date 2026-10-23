@@ -4,16 +4,48 @@ import type { SeriesPoint } from '../types'
 const short = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace('.0', '')} mln` : `${Math.round(n / 1000)} ming`)
 const dayLabel = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`
 
-/** Tushum (to'q yashil) va foyda (och yashil) yonma-yon ustunlar. */
+/** O'tgan davrga nisbatan o'zgarish chipi: yashil ▲ o'sish, qizil ▼ kamayish. */
+export function ChangeChip({ label, value }: { label: string; value: number | null | undefined }) {
+  if (value === null || value === undefined) return <span className="trend neutral">{label}: solishtirib bo'lmaydi</span>
+  const cls = value > 0 ? '' : value < 0 ? 'down' : 'neutral'
+  return (
+    <span className={`trend ${cls}`} title={`${label} oldingi davrga nisbatan ${value >= 0 ? "o'sdi" : 'kamaydi'}`}>
+      {label} {value > 0 ? '▲' : value < 0 ? '▼' : '■'} {Math.abs(value)}%
+      <span className="sr-only">{value >= 0 ? "o'sish" : 'kamayish'}</span>
+    </span>
+  )
+}
+
+/** Tushum (to'q yashil) va foyda (och yashil) yonma-yon ustunlar + 3 kunlik o'rtacha trend chizig'i. */
 export function RevenueChart({ data, height = 180 }: { data: SeriesPoint[]; height?: number }) {
   const max = Math.max(1, ...data.map((d) => d.revenue))
   const every = Math.ceil(data.length / 10)
+  const avg = data.map((_, i) => {
+    const win = data.slice(Math.max(0, i - 2), i + 1)
+    return win.reduce((s, d) => s + d.revenue, 0) / win.length
+  })
+  const n = data.length
+  const trendPoints = avg.map((v, i) => `${((i + 0.5) / n) * 100},${100 - (v / max) * 100}`).join(' ')
+  const first = avg[0] ?? 0
+  const last = avg[n - 1] ?? 0
+  const up = last >= first
   return (
     <div>
       <div className="legend">
         <span><i style={{ background: 'var(--green-dark)' }} /> Tushum</span>
         <span><i style={{ background: '#7cc4a6' }} /> Foyda</span>
+        {n >= 3 && (
+          <span title="Tushumning 3 kunlik o'rtachasi">
+            <i className="trend-key" /> Trend: {up ? "o'smoqda" : 'pasaymoqda'}
+          </span>
+        )}
       </div>
+      <div className="bars-wrap" style={{ height }}>
+        {n >= 3 && (
+          <svg className="trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={trendPoints} fill="none" stroke={up ? '#0b8a5f' : '#b45309'} strokeWidth="2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" className="trend-path" />
+          </svg>
+        )}
       <div className="bars" style={{ height }} role="img" aria-label={`Kunlik tushum va foyda grafigi, ${data.length} kun. Eng yuqori tushum ${som(max)}.`}>
         {data.map((d, i) => (
           <div key={d.date} className="bar-group" style={{ ['--i' as string]: i }} title={`${dayLabel(d.date)}: tushum ${som(d.revenue)}, foyda ${som(d.profit)}`}>
@@ -25,6 +57,7 @@ export function RevenueChart({ data, height = 180 }: { data: SeriesPoint[]; heig
             <span className="bar-label">{i % every === 0 || i === data.length - 1 ? dayLabel(d.date) : ''}</span>
           </div>
         ))}
+      </div>
       </div>
       <div className="sub" style={{ textAlign: 'right', marginTop: 4 }}>eng yuqori kun: {short(max)} so'm</div>
     </div>

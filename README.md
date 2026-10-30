@@ -64,7 +64,7 @@ Shundan keyin ilovalar menyusida **Maxzan** belgisi paydo bo'ladi (dock'ga qadab
 
 Backend 8010-portda ishlaydi, shunda Beatframe (8000 va 8001) bilan to'qnashmaydi.
 
-Demo ma'lumot (100 ta tovar, 760 variant, 3 ta do'kon, 4 oylik kirim va ~2 000 ta savdo):
+Demo ma'lumot (100 ta tovar, 760 variant, 3 ta do'kon, 28 ta mijoz, 4 oylik kirim, ~2 000 ta savdo va nasiyalar):
 
 ```bash
 cd backend && uv run python manage.py seed_demo           # bo'lmasa yaratadi
@@ -104,7 +104,7 @@ npm run dev
 ## Testlar
 
 ```bash
-cd backend && uv run pytest        # 76 ta API testi (AI soxta server bilan sinaladi)
+cd backend && uv run pytest        # 78 ta API testi (AI soxta server bilan sinaladi)
 cd frontend && npm run check       # TypeScript (strict) + lint + 7 ta unit test
 cd frontend && npm run build && npm run preview   # production build: http://localhost:4173
 ```
@@ -120,13 +120,13 @@ Sifat baholashi (ISO/IEC 25010, WCAG 2.1 AA, Lighthouse, Nielsen, OWASP): [docs/
 | Oyna | Nima qiladi |
 |---|---|
 | Bosh sahifa | "Bugun e'tibor bering", bugungi tushum va foyda, tushum/foyda grafigi, kam qolgan tovarlar, astatka jadvali, ombor holati, mavsumiy ogohlantirish |
-| Savdo (kassa) | Qidiruv, kategoriya, rang va o'lcham tanlash (faqat bor variantlar), savat, chegirma, to'lov turi (naqd, karta, Click/Payme, nasiya) |
+| Savdo (kassa) | Qidiruv, kategoriya, rang va o'lcham tanlash (faqat bor variantlar), savat, chegirma, to'lov turi (naqd, karta, Click/Payme, nasiya), mijoz tanlash, **chek chop etish** (80 mm termoprinter) |
 | Tovarlar | Model bo'yicha ro'yxat, filtrlar (kategoriya, mavsum, kam qolgan, astatka, tugagan), variantlarni ochish |
 | Tovar kartochkasi | Rang × o'lcham matritsasi, do'konlar bo'yicha qoldiq, 30 kunlik sotuv, harakatlar tarixi, chegirma, sanashdan keyin qoldiqni to'g'rilash |
 | Kirim | Tovarni topib, matritsaga sonlarni yozish |
 | Astatka | Xavf darajalari (yuqori, o'rtacha, kuzatish), "Nega xavfli?" izohi, bir bosishda chegirma |
 | Ombor | Do'kon kartochkalari, ko'chirish tavsiyalari, omborlararo ko'chirish |
-| Hisobotlar | Davr bo'yicha tushum, foyda (tannarx bo'lmasa "taxminiy"), oldingi davrga nisbatan o'sish/kamayish, eng ko'p va eng kam sotilganlar, kategoriyalar, to'lov turlari, **PDF yuklab olish** (logo va brend ranglarida) |
+| Hisobotlar | Davr bo'yicha tushum, foyda (tannarx bo'lmasa "taxminiy"), oldingi davrga nisbatan o'sish/kamayish, eng ko'p va eng kam sotilganlar, kategoriyalar, to'lov turlari, **PDF yuklab olish** (logo va brend ranglarida) va **Excel (.xlsx)** eksport (6 varaq, raqamlar raqam bo'lib) |
 | Sozlamalar | Mavsum oylari, astatka chegaralari, do'konlar, kategoriyalar |
 | Nasiya | Mijozlar bo'yicha qarz, nima olgani, qisman to'lov, yopilgan nasiyalar. 30 kundan oshgan qarz qizil belgi bilan |
 | Mijozlar | Ism yoki telefon bo'yicha qidiruv, xaridlar soni va summasi, oxirgi xarid, qarz, xaridlar tarixi. Savdoda mijoz tanlanadi yoki avtomatik qo'shiladi |
@@ -178,6 +178,7 @@ Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga y
 | `stale/`, `stale/discount/` | Astatka ro'yxati va chegirma qo'yish |
 | `reports/?from=&to=&warehouse=` | Hisobot (oldingi davr bilan solishtirish `compare` ichida) |
 | `reports/pdf/?from=&to=&warehouse=` | Hisobot PDF fayli |
+| `reports/xlsx/?from=&to=&warehouse=` | Hisobot Excel fayli |
 | `products/{id}/sales/` | Tovarning kunlik savdosi |
 | `auth/shop/` | Do'kon sozlamalari (mavsumlar, chegaralar) |
 | `auth/staff/` | Xodimlar: ro'yxat, qo'shish, bloklash (`PATCH {"is_active": false}`). Faqat egasi |
@@ -215,8 +216,8 @@ Raqamlar (sotuv tezligi, qoldiq, buyurtma soni) har doim bazadan hisoblanadi; AI
 
 ## Keyingi qadamlar
 
-1. Hisobotni Excel (.xlsx) ga eksport qilish.
-2. To'liq inventarizatsiya oynasi va chek chop etish.
+1. To'liq inventarizatsiya oynasi.
+2. Chekni Telegram yoki SMS orqali mijozga yuborish.
 3. Nakladnoy rasmidan kirim, tovar rasmlari, Excel'dan yuklash.
 4. Mijozlar uchun bonus va chegirma tizimi.
 5. Production: gunicorn, statik fayllar, HTTPS, zaxira nusxa, login hisoblagichi uchun umumiy cache (Redis).

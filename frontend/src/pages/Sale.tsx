@@ -8,6 +8,8 @@ import { useStore } from '../store'
 import { NO_CUSTOMER, type Category, type Page, type Payment, type PickedCustomer, type Product, type Sale, type Variant } from '../types'
 import { CheckDraw } from '../components/CheckDraw'
 import { CustomerPicker } from '../components/CustomerPicker'
+import { PrintReceipt } from '../components/Receipt'
+import { useAuth } from '../auth'
 
 type Line = { product: Product; variant: Variant; quantity: number; price: number }
 
@@ -81,6 +83,7 @@ function VariantPicker({ product, warehouse, inCart, onAdd, onClose }: {
 }
 
 export function SalePage() {
+  const { user } = useAuth()
   const store = useStore()
   const warehouse = store.selected ?? store.warehouses.find((w) => w.is_default)?.id ?? store.warehouses[0]?.id
   const categories = useApi<Category[]>('/categories/')
@@ -299,7 +302,13 @@ export function SalePage() {
             </ul>
             {done.discount > 0 && <div className="total-row"><span className="sub">Chegirma</span><span>−{som(done.discount)}</span></div>}
             <div className="total-row"><span>Jami</span><b>{som(done.total)}</b></div>
-            <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => setDone(null)}>Yangi savdo</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+              <button className="btn" style={{ flex: 1 }} onClick={() => window.print()}>
+                <Icon name="receipt" size={18} /> Chekni chop etish
+              </button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => setDone(null)} autoFocus>Yangi savdo</button>
+            </div>
+            <PrintReceipt sale={done} shopName={user?.shop.name ?? 'Maxzan'} seller={user?.full_name || ''} />
         </Modal>
       )}
     </>

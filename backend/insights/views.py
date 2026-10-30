@@ -100,6 +100,30 @@ def report(request):
     return Response(analytics.report(request.user.shop, start, end, warehouse_param(request)))
 
 
+def report_range(request):
+    today = timezone.localdate()
+    start = date_param(request, "from", today.replace(day=1))
+    end = date_param(request, "to", today)
+    if start > end:
+        raise ValidationError("Boshlanish sanasi tugash sanasidan keyin bo'lmasin.")
+    if (end - start) > timedelta(days=366):
+        raise ValidationError("Davr bir yildan oshmasin.")
+    return start, end
+
+
+@api_view(["GET"])
+@permission_classes([IsOwner])
+def report_xlsx(request):
+    """Hisobotni Excel (.xlsx) qilib yuklab beradi (FR-12)."""
+    from .xlsx import build_report_xlsx
+
+    start, end = report_range(request)
+    content = build_report_xlsx(request.user.shop, start, end, warehouse_param(request))
+    response = HttpResponse(content, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    response["Content-Disposition"] = f'attachment; filename="maxzan-hisobot-{start}_{end}.xlsx"'
+    return response
+
+
 @api_view(["GET"])
 @permission_classes([IsOwner])
 def report_pdf(request):

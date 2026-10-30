@@ -195,3 +195,25 @@ def test_series_trend_and_partial_compare(client, stocked, warehouse_id):
     rep = client.get(f"/api/reports/?from={today}&to={today}").data
     assert rep["compare"]["partial"] is True
     assert set(rep["trend"]) == {"direction", "pct"}
+
+
+def test_report_xlsx_export(client, stocked, warehouse_id):
+    """FR-12: hisobot Excel faylida, raqamlar raqam bo'lib saqlanadi."""
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    client.post("/api/sales/", {"warehouse": warehouse_id, "items": [{"variant": stocked["variants"][0]["id"], "quantity": 2}]},
+                format="json")
+    today = timezone.localdate()
+    res = client.get(f"/api/reports/xlsx/?from={today.replace(day=1)}&to={today}")
+    assert res.status_code == 200
+    assert res["Content-Type"].startswith("application/vnd.openxmlformats")
+    assert ".xlsx" in res["Content-Disposition"]
+    wb = load_workbook(BytesIO(res.content))
+    assert wb.sheetnames == ["Umumiy", "Kunlar", "Eng ko'p sotilgan", "Kam sotilgan", "Kategoriyalar", "To'lov turlari"]
+    summary = {row[0]: row[1] for row in wb["Umumiy"].iter_rows(min_row=4, values_only=True) if row and row[0]}
+    assert summary["Tushum"] == 2 * stocked["sale_price"]
+    assert summary["Cheklar soni"] == 1
+    top = list(wb["Eng ko'p sotilgan"].iter_rows(min_row=2, values_only=True))
+    assert top[0][2] == 2

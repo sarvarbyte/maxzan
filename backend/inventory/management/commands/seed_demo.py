@@ -21,7 +21,7 @@ from django.utils import timezone
 from accounts.models import Shop, User
 from inventory.models import Category, Product, Receipt, Stock, StockMovement, Transfer, Variant, Warehouse
 from inventory.services import create_receipt, create_transfer
-from sales.models import Sale
+from sales.models import Customer, DebtPayment, Sale
 from sales.services import create_sale
 
 DEMO_PHONE = "+998901112233"
@@ -149,11 +149,24 @@ CATALOG = [
 
 BRANDS = ["Uz Moda", "Navro'z", "Ipak Yo'li", "Bek Tekstil", "Samarqand Style", "Toshkent Line", "Orzu"]
 SUPPLIERS = ["Ali Tekstil", "Bek Textile", "Abu Saxiy bozori", "Turkiya importi", "Chorsu ulgurji", "Orient Shoes"]
+# 28 ta mijoz. Birinchi 12 tasi doimiy (tez-tez keladi), qolganlari vaqti-vaqti bilan.
 CUSTOMERS = [
     ("Dilnoza Karimova", "+998901234567"), ("Jasur Toshmatov", "+998935551122"),
     ("Malika Yusupova", "+998977003344"), ("Sardor Rahimov", "+998946667788"),
     ("Nodira Aliyeva", "+998909998877"), ("Bekzod Qodirov", "+998991112244"),
+    ("Gulnora Saidova", "+998901002030"), ("Otabek Ergashev", "+998933004050"),
+    ("Shahnoza Mirzayeva", "+998977106070"), ("Akmal Nurmatov", "+998946208090"),
+    ("Zarina Xolmatova", "+998909301122"), ("Rustam Abdullayev", "+998991403344"),
+    ("Feruza Ismoilova", "+998901505566"), ("Sanjar Qurbonov", "+998935607788"),
+    ("Madina Rasulova", "+998977709900"), ("Doniyor Hamidov", "+998946801212"),
+    ("Kamola Sobirova", "+998909903434"), ("Javohir Usmonov", "+998991015656"),
+    ("Nigora Tursunova", "+998901127878"), ("Ulug'bek Fayziyev", "+998935239090"),
+    ("Sevara Jo'rayeva", "+998977341313"), ("Bobur Olimov", "+998946452424"),
+    ("Lola Nazarova", "+998909563535"), ("Shoxrux Yo'ldoshev", "+998991674646"),
+    ("Mohira Qosimova", "+998901785757"), ("Ilhom Karimov", "+998935896868"),
+    ("Dildora Ahmedova", "+998977907979"), ("Temur Xasanov", "+998946018181"),
 ]
+REGULARS = CUSTOMERS[:12]
 # Bir kunda model sotilish ehtimoliga ta'sir qiladi.
 DEMAND = {"hot": 0.8, "normal": 0.35, "slow": 0.05, "dead": 0.0}
 STOCK = {"hot": (8, 14), "normal": (4, 8), "slow": (2, 5), "dead": (2, 4)}
@@ -195,6 +208,7 @@ class Command(BaseCommand):
     def _delete_shop(self, shop):
         # PROTECT bog'lanishlar sababli tartib bilan o'chiramiz.
         Sale.objects.filter(shop=shop).delete()
+        Customer.objects.filter(shop=shop).delete()
         StockMovement.objects.filter(shop=shop).delete()
         Transfer.objects.filter(shop=shop).delete()
         Receipt.objects.filter(shop=shop).delete()
@@ -242,6 +256,24 @@ class Command(BaseCommand):
                            note=f"Nakladnoy №{rnd.randint(100, 999)}", created_at=moment(day_offset, 9))
             for r in rows:
                 stock[(r["variant"].id, main.id)] += r["quantity"]
+
+        def pay_debt(sale, day_offset):
+            """Real hayotdagidek: eski nasiyalarning ko'pi to'langan, ba'zisi qisman, yangilari ochiq."""
+            if day_offset < 10:
+                return  # oxirgi 10 kundagi nasiyalar hali to'lanmagan
+            r = rnd.random()
+            total = sale.total
+            if r < 0.75:
+                parts = [total] if rnd.random() < 0.6 else [total // 2, total - total // 2]
+            elif r < 0.9:
+                parts = [(total // 2 // 1000) * 1000]  # qisman
+            else:
+                return  # uzoq vaqtdan beri to'lanmagan (muammoli qarz)
+            later = day_offset
+            for amount in parts:
+                later = max(0, later - rnd.randint(3, 20))
+                if amount > 0:
+                    DebtPayment.objects.create(sale=sale, amount=amount, created_by=user, created_at=moment(later))
 
         def distribute(day_offset, variants_list):
             """Asosiy ombordan do'konlarga bir qismini ko'chirish."""
@@ -312,13 +344,22 @@ class Command(BaseCommand):
                 if not items:
                     continue
                 payment = rnd.choices(["cash", "card", "online", "credit"], weights=[45, 30, 17, 8])[0]
-                customer = rnd.choice(CUSTOMERS) if payment == "credit" else ("", "")
+                if payment == "credit":
+                    # nasiyani ko'pincha doimiy mijozlar oladi
+                    customer = rnd.choice(REGULARS if rnd.random() < 0.7 else CUSTOMERS)
+                elif rnd.random() < 0.3:
+                    # oddiy savdolarning bir qismida ham mijoz yozilgan (doimiy mijozlar)
+                    customer = rnd.choice(REGULARS if rnd.random() < 0.6 else CUSTOMERS)
+                else:
+                    customer = ("", "")
                 subtotal = sum(i["variant"].product.final_price for i in items)
                 discount = (subtotal // 20 // 1000) * 1000 if rnd.random() < 0.15 else 0
-                create_sale(
+                sale = create_sale(
                     shop=shop, warehouse=by_id[wh_id], items=items, user=user, payment=payment, discount=discount,
                     customer_name=customer[0], customer_phone=customer[1], created_at=moment(offset),
                 )
+                if payment == "credit":
+                    pay_debt(sale, offset)
 
         # 3) Bahorgi sekin tovarlarga avvaldan chegirma qo'yilgan
         for product, _, kind in products:

@@ -45,7 +45,7 @@ def test_seller_sees_products_without_cost(seller, shop_data):
     assert item["total_stock"] == 30  # qoldiq ko'rinadi
 
 
-@pytest.mark.parametrize("url", ["/api/receipts/", "/api/reports/", "/api/reports/pdf/", "/api/stale/",
+@pytest.mark.parametrize("url", ["/api/receipts/", "/api/reports/", "/api/reports/pdf/", "/api/reports/xlsx/", "/api/stale/",
                                  "/api/transfers/", "/api/advice/", "/api/advice/reorder/"])
 def test_seller_blocked_from_owner_pages(seller, url):
     assert seller.get(url).status_code == 403

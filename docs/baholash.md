@@ -54,13 +54,13 @@ Har bir xususiyat 1–5 shkalada baholandi (5 = to'liq javob beradi).
 
 | Xususiyat | Baho | Dalil | Qolgan kamchilik |
 |---|---|---|---|
-| Funksional moslik | **4** | Variantli tovar, kirim, savdo, ko'chirish, astatka, hisobot, nasiya, mijozlar, xodimlar ishlaydi; 76 ta backend testi | Inventarizatsiya, nakladnoy rasmidan kirim, Excel eksport hali yo'q |
+| Funksional moslik | **4** | Variantli tovar, kirim, savdo, ko'chirish, astatka, hisobot, nasiya, mijozlar, xodimlar ishlaydi; 78 ta backend testi | Inventarizatsiya, nakladnoy rasmidan kirim hali yo'q |
 | Samaradorlik | **5** | Lighthouse tezlik 95–100; API javoblari 0,2–0,7 s (100 tovar, 2 000+ savdo) | Ma'lumot 10 barobar ko'paysa, astatka hisobini keshlash kerak bo'ladi |
 | Moslashuvchanlik | **4** | Bitta kod: kompyuter, planshet, telefon (PWA); Docker'da ishga tushadi | Oflayn savdo hali yo'q |
 | Foydalanish qulayligi | **5** | WCAG AA 0 buzilish; Ctrl+K, toast xabarlar, bo'sh holatlar, o'zbekcha matnlar | Real do'kon egalari bilan foydalanish testi o'tkazilmagan |
 | Ishonchlilik | **4** | Qoldiq faqat harakat orqali o'zgaradi, manfiy bo'la olmaydi; tranzaksiyalar; server xatosida foydalanuvchi chiqarib yuborilmaydi | Zaxira nusxa (backup) va monitoring yo'q |
 | Xavfsizlik | **3** | JWT, parol tekshiruvi, har do'kon faqat o'z ma'lumotini ko'radi (test bor) | Pastdagi 5-bo'limga qarang |
-| Qo'llab-quvvatlash (maintainability) | **4** | TypeScript `strict`, lint 0 ogohlantirish, 76 backend + 7 frontend test, qoldiq mantig'i bitta joyda (`services.py`) | `styles.css` bitta katta fayl (635 qator); komponent testlari kam |
+| Qo'llab-quvvatlash (maintainability) | **4** | TypeScript `strict`, lint 0 ogohlantirish, 78 backend + 7 frontend test, qoldiq mantig'i bitta joyda (`services.py`) | `styles.css` bitta katta fayl (635 qator); komponent testlari kam |
 | Ko'chiriluvchanlik (portability) | **4** | `.env` orqali sozlanadi, SQLite yoki PostgreSQL, Docker | Production sozlamalari (gunicorn, HTTPS) hali yo'q |
 
 **O'rtacha: 4,1 / 5.**
@@ -112,7 +112,7 @@ Har bir xususiyat 1–5 shkalada baholandi (5 = to'liq javob beradi).
 ## Qayta o'lchash
 
 ```bash
-cd backend && uv run pytest                    # 76 ta backend testi
+cd backend && uv run pytest                    # 78 ta backend testi
 cd frontend && npm run check                   # TypeScript strict + lint + 7 ta unit test
 cd frontend && npm run build && npm run preview  # keyin Lighthouse: http://localhost:4173
 ```

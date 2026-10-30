@@ -22,15 +22,14 @@ const MAIN: NavItem[] = [
   { to: '/buyurtma', label: 'Buyurtma rejasi', icon: 'zap' },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'chart' },
   { to: '/nasiya', label: 'Nasiya', icon: 'wallet' },
+  { to: '/mijozlar', label: 'Mijozlar', icon: 'users' },
   { to: '/xodimlar', label: 'Xodimlar', icon: 'badge' },
 ]
-const SOON = [
-  { label: 'Mijozlar', icon: 'users' },
-]
+const SOON: { label: string; icon: string }[] = []
 const SETTINGS: NavItem = { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings' }
 const MOBILE = ['/', '/savdo', '/tovarlar', '/astatka']
 /** Sotuvchi ko'radigan sahifalar (qolganlari faqat egasi uchun). */
-const SELLER_PAGES = ['/', '/tovarlar', '/savdo', '/nasiya']
+const SELLER_PAGES = ['/', '/tovarlar', '/savdo', '/nasiya', '/mijozlar']
 const ROLE = { owner: 'Do\'kon egasi', seller: 'Sotuvchi' }
 
 export function StoreSelect({ compact = false }: { compact?: boolean }) {
@@ -184,7 +183,7 @@ export function Layout() {
         </Link>
         <nav aria-label="Bo'limlar" style={{ display: 'contents' }}>
           {main.map(link)}
-          <div className="nav-section"><span>Tez orada</span></div>
+          {SOON.length > 0 && <div className="nav-section"><span>Tez orada</span></div>}
           {SOON.map((n) => (
             <span key={n.label} className="nav-link soon" title={`${n.label}: tez orada`} aria-disabled="true">
               <Icon name={n.icon} /> <span>{n.label}</span>

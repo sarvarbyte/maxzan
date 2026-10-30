@@ -5,8 +5,9 @@ import { Modal } from '../components/Modal'
 import { axes, initials, som, variantLabel } from '../format'
 import { useApi } from '../hooks'
 import { useStore } from '../store'
-import type { Category, Page, Payment, Product, Sale, Variant } from '../types'
+import { NO_CUSTOMER, type Category, type Page, type Payment, type PickedCustomer, type Product, type Sale, type Variant } from '../types'
 import { CheckDraw } from '../components/CheckDraw'
+import { CustomerPicker } from '../components/CustomerPicker'
 
 type Line = { product: Product; variant: Variant; quantity: number; price: number }
 
@@ -89,7 +90,7 @@ export function SalePage() {
   const [cart, setCart] = useState<Line[]>([])
   const [discount, setDiscount] = useState(0)
   const [payment, setPayment] = useState<Payment>('cash')
-  const [customer, setCustomer] = useState({ name: '', phone: '' })
+  const [customer, setCustomer] = useState<PickedCustomer>(NO_CUSTOMER)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Sale | null>(null)
@@ -153,15 +154,15 @@ export function SalePage() {
           warehouse,
           payment,
           discount,
-          customer_name: customer.name,
-          customer_phone: customer.phone,
+          // Mavjud mijoz tanlangan bo'lsa id, aks holda backend ism/telefon bo'yicha topadi yoki yaratadi
+          ...(customer.id ? { customer: customer.id } : { customer_name: customer.name, customer_phone: customer.phone }),
           items: cart.map((l) => ({ variant: l.variant.id, quantity: l.quantity, unit_price: l.price })),
         },
       })
       setDone(sale)
       setCart([])
       setDiscount(0)
-      setCustomer({ name: '', phone: '' })
+      setCustomer(NO_CUSTOMER)
       setPayment('cash')
       setShowCart(false)
       load()
@@ -265,12 +266,7 @@ export function SalePage() {
               <button key={p.value} aria-pressed={payment === p.value} className={payment === p.value ? 'active' : ''} onClick={() => setPayment(p.value)}>{p.label}</button>
             ))}
           </div>
-          {payment === 'credit' && (
-            <div className="grid" style={{ gap: 8 }}>
-              <input className="input" aria-label="Mijoz ismi" required placeholder="Mijoz ismi *" value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />
-              <input className="input" aria-label="Mijoz telefoni" placeholder="Telefon" inputMode="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} />
-            </div>
-          )}
+          <CustomerPicker value={customer} onChange={setCustomer} required={payment === 'credit'} />
           {error && <div className="alert alert-error" style={{ marginTop: 10 }}>{error}</div>}
           <button className="btn btn-primary btn-pay" disabled={busy || cart.length === 0 || (payment === 'credit' && !customer.name.trim())} onClick={pay}>
             {busy ? 'Saqlanmoqda…' : `To'lash · ${som(total)}`}

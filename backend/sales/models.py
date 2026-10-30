@@ -6,6 +6,29 @@ from accounts.models import Shop
 from inventory.models import Variant, Warehouse
 
 
+class Customer(models.Model):
+    """Do'kon mijozi. Savdoda ixtiyoriy, nasiyada majburiy. Telefon do'kon ichida takrorlanmaydi."""
+
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, related_name="customers")
+    name = models.CharField("ism", max_length=120)
+    phone = models.CharField("telefon", max_length=13, blank=True)
+    note = models.CharField("izoh", max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["name", "id"]
+        verbose_name = "mijoz"
+        verbose_name_plural = "mijozlar"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["shop", "phone"], condition=~models.Q(phone=""), name="unique_customer_phone_per_shop"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Sale(models.Model):
     """Bitta chek."""
 
@@ -20,6 +43,8 @@ class Sale(models.Model):
     payment = models.CharField("to'lov turi", max_length=10, choices=Payment.choices, default=Payment.CASH)
     # Chekdagi qo'shimcha chegirma (so'm). Tovar chegirmasi narxning o'zida.
     discount = models.PositiveBigIntegerField("chegirma", default=0)
+    # Mijoz kartochkasi. customer_name/phone esa savdo paytidagi nusxa (mijoz keyin o'zgartirilsa ham chek o'zgarmaydi).
+    customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="sales", null=True, blank=True)
     customer_name = models.CharField("mijoz", max_length=120, blank=True)
     customer_phone = models.CharField("mijoz telefoni", max_length=20, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)

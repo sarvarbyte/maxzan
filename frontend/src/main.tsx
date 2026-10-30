@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth'
-import { GuestOnly, RequireAuth } from './components/Guards'
+import { GuestOnly, OwnerOnly, RequireAuth } from './components/Guards'
 import { Layout } from './components/Layout'
 import { LoginPage, RegisterPage } from './pages/Auth'
 import { DashboardPage } from './pages/Dashboard'
@@ -33,16 +33,16 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<RequireAuth><StoreProvider><Layout /></StoreProvider></RequireAuth>}>
             <Route index element={<DashboardPage />} />
             <Route path="tovarlar" element={<ProductsPage />} />
-            <Route path="tovarlar/yangi" element={<ProductFormPage />} />
+            <Route path="tovarlar/yangi" element={<OwnerOnly><ProductFormPage /></OwnerOnly>} />
             <Route path="tovarlar/:id" element={<ProductDetailPage />} />
-            <Route path="tovarlar/:id/tahrirlash" element={<ProductFormPage />} />
-            <Route path="kirim" element={<ReceiptsPage />} />
-            <Route path="kirim/yangi" element={<ReceiptFormPage />} />
+            <Route path="tovarlar/:id/tahrirlash" element={<OwnerOnly><ProductFormPage /></OwnerOnly>} />
+            <Route path="kirim" element={<OwnerOnly><ReceiptsPage /></OwnerOnly>} />
+            <Route path="kirim/yangi" element={<OwnerOnly><ReceiptFormPage /></OwnerOnly>} />
             <Route path="savdo" element={<SalePage />} />
-            <Route path="astatka" element={<StalePage />} />
-            <Route path="buyurtma" element={<ReorderPage />} />
-            <Route path="ombor" element={<WarehousesPage />} />
-            <Route path="hisobotlar" element={<ReportsPage />} />
+            <Route path="astatka" element={<OwnerOnly><StalePage /></OwnerOnly>} />
+            <Route path="buyurtma" element={<OwnerOnly><ReorderPage /></OwnerOnly>} />
+            <Route path="ombor" element={<OwnerOnly><WarehousesPage /></OwnerOnly>} />
+            <Route path="hisobotlar" element={<OwnerOnly><ReportsPage /></OwnerOnly>} />
             <Route path="sozlamalar" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

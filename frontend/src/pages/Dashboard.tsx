@@ -45,6 +45,7 @@ function Trend({ value }: { value: number | null }) {
 
 export function DashboardPage() {
   const { user } = useAuth()
+  const owner = user?.role === 'owner'
   const { param } = useStore()
   const { data, error } = useApi<Dashboard>(`/dashboard/?${param}`)
   const moves = useApi<Page<Movement>>(`/movements/?page_size=6&${param}`)
@@ -115,7 +116,7 @@ export function DashboardPage() {
               <div className="kpi-icon" aria-hidden="true"><Icon name="box" /></div>
               <span className="label">Ombordagi tovarlar</span>
               <b className="value"><CountUp value={data.inventory.units} format={(n) => `${num(n)} dona`} /></b>
-              <small className="sub">{num(data.inventory.models)} model · {short(data.inventory.value)} so'm</small>
+              <small className="sub">{num(data.inventory.models)} model{owner && ` · ${short(data.inventory.value)} so'm`}</small>
             </div>
             <div className="card kpi">
               <div className="kpi-icon dark" aria-hidden="true"><Icon name="cart" /></div>
@@ -127,7 +128,7 @@ export function DashboardPage() {
               </span>
               <div className="kpi-spark"><Sparkline values={data.series.map((d) => d.revenue)} color="#087F5B" label="14 kunlik tushum trendi" /></div>
             </div>
-            <div className="card kpi">
+            {owner && (<div className="card kpi">
               <div className="kpi-icon" aria-hidden="true"><Icon name="wallet" /></div>
               <span className="label">Bugungi foyda{data.today.missing_cost > 0 && ' (taxminiy)'}</span>
               <b className="value"><CountUp value={data.today.profit} format={som} /></b>
@@ -135,17 +136,17 @@ export function DashboardPage() {
                 {data.missing_cost_products > 0 ? `${data.missing_cost_products} ta tovarda tannarx yo'q` : `o'rtacha chek ${som(data.today.avg_check)}`}
               </small>
               <div className="kpi-spark"><Sparkline values={data.series.map((d) => d.profit)} color="#2ECC8A" label="14 kunlik foyda trendi" /></div>
-            </div>
-            <Link to="/astatka" className="card kpi" style={{ color: 'inherit' }}>
+            </div>)}
+            {owner && <Link to="/astatka" className="card kpi" style={{ color: 'inherit' }}>
               <div className="kpi-icon red" aria-hidden="true"><Icon name="alert" /></div>
               <span className="label">Astatka xavfida</span>
               <b className="value" style={{ color: 'var(--danger-text)' }}><CountUp value={data.stale.count} format={(n) => `${n} ta`} /></b>
               <small className="sub">{short(data.stale.value)} so'mlik tovar · ko'rish →</small>
-            </Link>
+            </Link>}
           </section>
 
           <div className="grid-main stretch stagger" style={{ marginBottom: 16 }}>
-            <section className="card" aria-labelledby="chart-h">
+            {owner && <section className="card" aria-labelledby="chart-h">
               <div className="card-head" style={{ flexWrap: 'wrap' }}>
                 <h2 id="chart-h">Savdo va foyda</h2>
                 <Link to="/hisobotlar">So'nggi 14 kun · Hisobotlar →</Link>
@@ -156,7 +157,7 @@ export function DashboardPage() {
                 <span className="sub">so'nggi 14 to'liq kun oldingi 14 kunga nisbatan</span>
               </div>
               <div className="chart-fill"><RevenueChart data={data.series} height={230} trend={data.series_trend} /></div>
-            </section>
+            </section>}
             <section className="card" aria-labelledby="cat-h">
               <div className="card-head">
                 <h2 id="cat-h">Kategoriyalar bo'yicha</h2>
@@ -170,7 +171,7 @@ export function DashboardPage() {
             <section className="card" aria-labelledby="low-h">
               <div className="card-head">
                 <h2 id="low-h">Kam qolgan tovarlar</h2>
-                <Link to="/buyurtma">Buyurtma rejasi →</Link>
+                {owner && <Link to="/buyurtma">Buyurtma rejasi →</Link>}
               </div>
               {data.low_stock.items.length === 0 && <p className="sub">Hozircha tugayotgan tovar yo'q.</p>}
               <ul className="list mini-list">
@@ -224,7 +225,7 @@ export function DashboardPage() {
           </div>
 
           <div className="grid-main stagger">
-            <section className="card" aria-labelledby="stale-h">
+            {owner && <section className="card" aria-labelledby="stale-h">
               <div className="card-head">
                 <h2 id="stale-h">Astatka xavfidagi tovarlar</h2>
                 <Link to="/astatka">Barchasini ko'rish ({data.stale.count}) →</Link>
@@ -269,13 +270,13 @@ export function DashboardPage() {
                   </tbody>
                 </table>
               </div>
-            </section>
+            </section>}
 
             <div className="stagger" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <section className="card" aria-labelledby="wh-h">
                 <div className="card-head">
                   <h2 id="wh-h">Ombor holati</h2>
-                  <Link to="/ombor">Ombor →</Link>
+                  {owner && <Link to="/ombor">Ombor →</Link>}
                 </div>
                 <ul className="list">
                   {data.warehouses.map((w) => {
@@ -284,7 +285,7 @@ export function DashboardPage() {
                       <li key={w.id} style={{ display: 'block' }}>
                         <div className="share-head"><b>{w.name}</b><b>{num(w.units)} dona</b></div>
                         <div className="meter" aria-hidden="true"><div style={{ width: `${(w.units / max) * 100}%` }} /></div>
-                        <div className="sub" style={{ marginTop: 4 }}>{som(w.value)} · {w.low} ta kam qolgan</div>
+                        <div className="sub" style={{ marginTop: 4 }}>{owner && `${som(w.value)} · `}{w.low} ta kam qolgan</div>
                       </li>
                     )
                   })}

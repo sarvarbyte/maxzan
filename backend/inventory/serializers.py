@@ -1,6 +1,8 @@
 from django.db import transaction
 from rest_framework import serializers
 
+from accounts.permissions import is_owner
+
 from .models import Category, Product, Receipt, ReceiptItem, StockMovement, Transfer, TransferItem, Variant, Warehouse
 
 
@@ -78,6 +80,13 @@ class ProductSerializer(serializers.ModelSerializer):
             "variants", "variant_count", "total_stock", "status", "created_at", "updated_at",
         ]
         read_only_fields = ["is_active", "created_at", "updated_at"]
+
+    def to_representation(self, product):
+        data = super().to_representation(product)
+        request = self.context.get("request")
+        if request and not is_owner(request.user):
+            data.pop("cost_price", None)  # sotuvchi tannarxni ko'rmaydi (NFR-03)
+        return data
 
     def _variant_totals(self, product):
         warehouse = self.context.get("warehouse")

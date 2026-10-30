@@ -4,10 +4,11 @@ from django.http import HttpResponse
 
 from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from accounts.permissions import IsOwner, hide_costs, is_owner
 from inventory.models import Product, Warehouse
 
 from . import analytics
@@ -36,10 +37,17 @@ def date_param(request, name, default: date) -> date:
 @api_view(["GET"])
 def dashboard(request):
     days = min(max(int(request.query_params.get("days", 14)), 7), 90)
-    return Response(analytics.dashboard(request.user.shop, warehouse_param(request), days))
+    data = analytics.dashboard(request.user.shop, warehouse_param(request), days)
+    if not is_owner(request.user):
+        # Sotuvchi: tushum ko'rinadi, foyda va tannarxdan hisoblangan summalar yashiriladi.
+        data = hide_costs(data)
+        data["stale"]["top"] = []
+        data["attention"] = [a for a in data["attention"] if a["kind"] == "low"]
+    return Response(data)
 
 
 @api_view(["GET"])
+@permission_classes([IsOwner])
 def stale(request):
     shop = request.user.shop
     items = analytics.stale_items(shop, warehouse_param(request))
@@ -64,6 +72,7 @@ class DiscountSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@permission_classes([IsOwner])
 def apply_discount(request):
     """Astatka tavsiyasi: tovarga chegirma qo'yish (0 = olib tashlash)."""
     s = DiscountSerializer(data=request.data)
@@ -79,6 +88,7 @@ def apply_discount(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsOwner])
 def report(request):
     today = timezone.localdate()
     start = date_param(request, "from", today.replace(day=1))
@@ -91,6 +101,7 @@ def report(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsOwner])
 def report_pdf(request):
     """Hisobotni Maxzan uslubidagi PDF qilib yuklab beradi."""
     from .pdf import build_report_pdf

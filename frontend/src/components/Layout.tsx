@@ -21,16 +21,16 @@ const MAIN: NavItem[] = [
   { to: '/astatka', label: 'Astatka', icon: 'clock', badge: true },
   { to: '/buyurtma', label: 'Buyurtma rejasi', icon: 'zap' },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'chart' },
+  { to: '/nasiya', label: 'Nasiya', icon: 'wallet' },
   { to: '/xodimlar', label: 'Xodimlar', icon: 'badge' },
 ]
 const SOON = [
-  { label: 'Nasiya', icon: 'wallet' },
   { label: 'Mijozlar', icon: 'users' },
 ]
 const SETTINGS: NavItem = { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings' }
 const MOBILE = ['/', '/savdo', '/tovarlar', '/astatka']
 /** Sotuvchi ko'radigan sahifalar (qolganlari faqat egasi uchun). */
-const SELLER_PAGES = ['/', '/tovarlar', '/savdo']
+const SELLER_PAGES = ['/', '/tovarlar', '/savdo', '/nasiya']
 const ROLE = { owner: 'Do\'kon egasi', seller: 'Sotuvchi' }
 
 export function StoreSelect({ compact = false }: { compact?: boolean }) {

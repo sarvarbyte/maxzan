@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Sale, SaleItem
+from .models import DebtPayment, Sale, SaleItem
 
 
 class SaleItemInline(admin.TabularInline):
@@ -8,8 +8,13 @@ class SaleItemInline(admin.TabularInline):
     extra = 0
 
 
+class DebtPaymentInline(admin.TabularInline):
+    model = DebtPayment
+    extra = 0
+
+
 @admin.register(Sale)
 class SaleAdmin(admin.ModelAdmin):
     list_display = ["id", "shop", "warehouse", "payment", "customer_name", "created_at"]
     list_filter = ["payment", "shop"]
-    inlines = [SaleItemInline]
+    inlines = [SaleItemInline, DebtPaymentInline]

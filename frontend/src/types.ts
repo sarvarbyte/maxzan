@@ -124,6 +124,7 @@ export type Dashboard = {
   stale: { count: number; value: number; watch: number; top: StaleItem[] }
   low_stock: { count: number; items: LowStockItem[] }
   attention: { kind: 'low' | 'stale' | 'credit'; text: string; link: string; action: string }[]
+  credit: { customers: number; total: number }
   series: SeriesPoint[]
   series_compare: PeriodCompare
   series_trend: Trend

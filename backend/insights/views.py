@@ -42,7 +42,7 @@ def dashboard(request):
         # Sotuvchi: tushum ko'rinadi, foyda va tannarxdan hisoblangan summalar yashiriladi.
         data = hide_costs(data)
         data["stale"]["top"] = []
-        data["attention"] = [a for a in data["attention"] if a["kind"] == "low"]
+        data["attention"] = [a for a in data["attention"] if a["kind"] in ("low", "credit")]
     return Response(data)
 
 

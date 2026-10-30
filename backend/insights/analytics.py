@@ -400,8 +400,11 @@ def dashboard(shop, warehouse=None, days=14) -> dict:
     past_value = sum(s.value for s in stale if s.season_state == "past")
     past_names = sorted({SEASON_LABELS[s.product.season] for s in stale if s.season_state == "past"})
 
-    credit = Sale.objects.filter(shop=shop, payment=Sale.Payment.CREDIT, created_at__gte=t_start - timedelta(days=30))
-    credit_count = credit.values("customer_name").distinct().count()
+    from sales.services import credit_sales  # aylanma importdan qochish uchun shu yerda
+
+    open_debts = credit_sales(shop).filter(remaining__gt=0)
+    credit_count = open_debts.values("customer_name", "customer_phone").distinct().count()
+    credit_total = sum(d.remaining for d in open_debts)
 
     attention = []
     if low_total:
@@ -412,8 +415,9 @@ def dashboard(shop, warehouse=None, days=14) -> dict:
         attention.append({"kind": "stale", "text": f"{top.product.name} {top.days} kun sotilmadi",
                           "link": f"/astatka?product={top.product.id}", "action": "Chegirma qilish"})
     if credit_count:
-        attention.append({"kind": "credit", "text": f"{credit_count} mijozda nasiya bor (30 kun)",
-                          "link": "/hisobotlar", "action": "Ko'rish"})
+        attention.append({"kind": "credit",
+                          "text": f"{credit_count} mijozda {credit_total:,} so'm nasiya".replace(",", " "),
+                          "link": "/nasiya", "action": "Ko'rish"})
 
     change = None
     if yesterday["revenue"]:
@@ -432,6 +436,7 @@ def dashboard(shop, warehouse=None, days=14) -> dict:
         # Bugun hali tugamagan: solishtirish so'nggi to'liq kunlar bo'yicha (aks holda doim "kamaygan" chiqadi)
         "series_compare": compare_periods(shop, today - timedelta(days=days), today - timedelta(days=1), warehouse),
         "warehouses": warehouse_stats(shop),
+        "credit": {"customers": credit_count, "total": credit_total},
         "season": {
             "current": season, "current_label": SEASON_LABELS.get(season),
             "next": upcoming, "next_label": SEASON_LABELS.get(upcoming),

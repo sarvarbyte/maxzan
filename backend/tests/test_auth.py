@@ -49,3 +49,15 @@ def test_invalid_phone_rejected(client):
 
 def test_api_requires_auth(client):
     assert client.get("/api/products/").status_code == 401
+
+
+def test_access_token_lives_15_minutes(client):
+    """NFR-03: kirish tokeni 15 daqiqa, keyin refresh orqali yangilanadi."""
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    data = register(client)
+    token = AccessToken(data["access"])
+    assert token["exp"] - token["iat"] == 15 * 60
+    res = client.post("/api/auth/refresh/", {"refresh": data["refresh"]}, format="json")
+    assert res.status_code == 200
+    assert "access" in res.data

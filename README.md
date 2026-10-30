@@ -2,7 +2,7 @@
 
 Kiyim, oyoq kiyim va sumka do'konlari uchun tovar va ombor hisobi.
 MVP: kirish, rang × o'lcham variantli tovarlar, kirim, savdo (kassa), qoldiq, astatka va mavsum tahlili,
-omborlararo ko'chirish va hisobotlar.
+omborlararo ko'chirish, hisobotlar, nasiya, mijozlar, xodimlar va rollar (egasi / sotuvchi).
 
 | Qism | Texnologiya |
 |---|---|
@@ -11,6 +11,46 @@ omborlararo ko'chirish va hisobotlar.
 | Frontend | React 19 + TypeScript (Vite), mobilga moslangan PWA |
 
 ## Tez ishga tushirish
+
+### Docker'siz (Mac, Windows, Linux) — eng oson yo'l
+
+Kerak: [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/) (Python'ni o'zi o'rnatadi), [Node.js 22](https://nodejs.org).
+
+```bash
+git clone https://github.com/sarvarbyte/maxzan.git
+cd maxzan/backend
+cp .env.example .env            # Windows: copy .env.example .env
+```
+
+`backend/.env` faylida `DATABASE_URL=` qatori boshiga `#` qo'ying. Shunda baza oddiy `db.sqlite3` fayl bo'ladi, Docker kerak emas.
+
+```bash
+# 1-oyna: backend
+cd maxzan/backend
+uv sync
+uv run python manage.py migrate
+uv run python manage.py seed_demo      # demo ma'lumot (bir marta)
+uv run python manage.py runserver 8010
+
+# 2-oyna: frontend
+cd maxzan/frontend
+npm install
+npm run dev
+```
+
+Brauzerda: http://localhost:5173. Demo kirish: **+998 90 111 22 33**, parol **maxzan2026**.
+
+**Yangilanishni olish** (har safar `git pull` dan keyin):
+
+```bash
+git checkout main && git pull
+cd backend && uv sync && uv run python manage.py migrate
+cd ../frontend && npm install
+```
+
+`migrate` ni o'tkazib yubormang: yangi jadval qo'shilgan bo'lsa, usiz sahifa xato beradi.
+
+### Linux: ilova belgisi va Docker'dagi PostgreSQL bilan
 
 Kerak: Python 3.13+, [uv](https://docs.astral.sh/uv/), Node 22, Docker.
 
@@ -64,7 +104,7 @@ npm run dev
 ## Testlar
 
 ```bash
-cd backend && uv run pytest        # 37 ta API testi (AI soxta server bilan sinaladi)
+cd backend && uv run pytest        # 76 ta API testi (AI soxta server bilan sinaladi)
 cd frontend && npm run check       # TypeScript (strict) + lint + 7 ta unit test
 cd frontend && npm run build && npm run preview   # production build: http://localhost:4173
 ```
@@ -88,6 +128,16 @@ Sifat baholashi (ISO/IEC 25010, WCAG 2.1 AA, Lighthouse, Nielsen, OWASP): [docs/
 | Ombor | Do'kon kartochkalari, ko'chirish tavsiyalari, omborlararo ko'chirish |
 | Hisobotlar | Davr bo'yicha tushum, foyda (tannarx bo'lmasa "taxminiy"), oldingi davrga nisbatan o'sish/kamayish, eng ko'p va eng kam sotilganlar, kategoriyalar, to'lov turlari, **PDF yuklab olish** (logo va brend ranglarida) |
 | Sozlamalar | Mavsum oylari, astatka chegaralari, do'konlar, kategoriyalar |
+| Nasiya | Mijozlar bo'yicha qarz, nima olgani, qisman to'lov, yopilgan nasiyalar. 30 kundan oshgan qarz qizil belgi bilan |
+| Mijozlar | Ism yoki telefon bo'yicha qidiruv, xaridlar soni va summasi, oxirgi xarid, qarz, xaridlar tarixi. Savdoda mijoz tanlanadi yoki avtomatik qo'shiladi |
+| Xodimlar | Sotuvchi qo'shish, bloklash (o'chirilmaydi, cheklar tarixi qoladi), parolni yangilash |
+
+**Rollar** (`accounts/permissions.py`): **egasi** hamma narsani ko'radi. **Sotuvchi** faqat Bosh sahifa, Tovarlar,
+Savdo, Nasiya va Mijozlar bo'limlarini ko'radi; tannarx, foyda, kirim, hisobotlar, astatka va sozlamalar unga yopiq
+(API 403 qaytaradi, tannarx javobdan olib tashlanadi). Sotuvchi faqat o'z cheklarini ko'radi.
+
+**Kirish xavfsizligi:** bitta raqamga 5 marta noto'g'ri parol kiritilsa, raqam 15 daqiqaga bloklanadi.
+Kirish tokeni 15 daqiqa amal qiladi, frontend uni refresh token bilan o'zi yangilaydi.
 
 Tepadagi **"Barcha do'konlar"** tanlagichi bosh sahifa, tovarlar, astatka va hisobotlarni bitta do'kon bo'yicha ko'rsatadi.
 
@@ -130,6 +180,9 @@ Qoldiq faqat `inventory/services.py` orqali o'zgaradi va har o'zgarish tarixga y
 | `reports/pdf/?from=&to=&warehouse=` | Hisobot PDF fayli |
 | `products/{id}/sales/` | Tovarning kunlik savdosi |
 | `auth/shop/` | Do'kon sozlamalari (mavsumlar, chegaralar) |
+| `auth/staff/` | Xodimlar: ro'yxat, qo'shish, bloklash (`PATCH {"is_active": false}`). Faqat egasi |
+| `customers/`, `customers/{id}/sales/` | Mijozlar (`?search=`), statistika va xaridlar tarixi |
+| `debts/?status=open\|closed\|all`, `debts/{id}/pay/` | Nasiyalar va to'lov qabul qilish |
 
 ## Aqlli tavsiyalar (AI)
 
@@ -162,8 +215,8 @@ Raqamlar (sotuv tezligi, qoldiq, buyurtma soni) har doim bazadan hisoblanadi; AI
 
 ## Keyingi qadamlar
 
-1. Nasiya oynasi: qarzlar, to'lovlar, muddatlar (hozir savdoda faqat "Nasiya" to'lov turi bor).
+1. Hisobotni Excel (.xlsx) ga eksport qilish.
 2. To'liq inventarizatsiya oynasi va chek chop etish.
 3. Nakladnoy rasmidan kirim, tovar rasmlari, Excel'dan yuklash.
-4. Xodimlar va ruxsatlar (sotuvchi faqat savdo qiladi).
-5. Production: gunicorn, statik fayllar, HTTPS, zaxira nusxa.
+4. Mijozlar uchun bonus va chegirma tizimi.
+5. Production: gunicorn, statik fayllar, HTTPS, zaxira nusxa, login hisoblagichi uchun umumiy cache (Redis).

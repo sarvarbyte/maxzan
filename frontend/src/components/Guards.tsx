@@ -17,6 +17,12 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return user ? children : <Navigate to="/kirish" replace />
 }
 
+/** Faqat do'kon egasi uchun sahifalar. Sotuvchi bosh sahifaga qaytariladi (backend ham 403 beradi). */
+export function OwnerOnly({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return user?.role === 'owner' ? children : <Navigate to="/" replace />
+}
+
 /** Kirish va ro'yxatdan o'tish: tizimga kirgan bo'lsa bosh sahifaga. */
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()

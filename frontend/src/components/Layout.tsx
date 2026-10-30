@@ -29,6 +29,8 @@ const SOON = [
 ]
 const SETTINGS: NavItem = { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings' }
 const MOBILE = ['/', '/savdo', '/tovarlar', '/astatka']
+/** Sotuvchi ko'radigan sahifalar (qolganlari faqat egasi uchun). */
+const SELLER_PAGES = ['/', '/tovarlar', '/savdo']
 const ROLE = { owner: 'Do\'kon egasi', seller: 'Sotuvchi' }
 
 export function StoreSelect({ compact = false }: { compact?: boolean }) {
@@ -91,7 +93,7 @@ function Notifications({ items }: { items: Dashboard['attention'] }) {
   )
 }
 
-function UserMenu({ name, role, shop, onLogout }: { name: string; role: string; shop: string; onLogout: () => void }) {
+function UserMenu({ name, role, shop, owner, onLogout }: { name: string; role: string; shop: string; owner: boolean; onLogout: () => void }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -120,7 +122,7 @@ function UserMenu({ name, role, shop, onLogout }: { name: string; role: string; 
         <div className="popover" role="menu" style={{ width: 240 }}>
           <div className="sub" style={{ padding: '6px 10px 8px' }}>{shop}</div>
           <Link to="/sozlamalar" role="menuitem" onClick={() => setOpen(false)}><Icon name="settings" size={18} /> Sozlamalar</Link>
-          <Link to="/hisobotlar" role="menuitem" onClick={() => setOpen(false)}><Icon name="chart" size={18} /> Hisobotlar</Link>
+          {owner && <Link to="/hisobotlar" role="menuitem" onClick={() => setOpen(false)}><Icon name="chart" size={18} /> Hisobotlar</Link>}
           <button className="popover-item" role="menuitem" onClick={onLogout}><Icon name="logout" size={18} /> Chiqish</button>
         </div>
       )}
@@ -131,6 +133,8 @@ function UserMenu({ name, role, shop, onLogout }: { name: string; role: string; 
 export function Layout() {
   const { user, logout } = useAuth()
   const { param } = useStore()
+  const owner = user?.role === 'owner'
+  const main = owner ? MAIN : MAIN.filter((n) => SELLER_PAGES.includes(n.to))
   const location = useLocation()
   const [summary, setSummary] = useState<Dashboard | null>(null)
   const [sheet, setSheet] = useState(false)
@@ -179,7 +183,7 @@ export function Layout() {
           <Logo size={36} light />
         </Link>
         <nav aria-label="Bo'limlar" style={{ display: 'contents' }}>
-          {MAIN.map(link)}
+          {main.map(link)}
           <div className="nav-section"><span>Tez orada</span></div>
           {SOON.map((n) => (
             <span key={n.label} className="nav-link soon" title={`${n.label}: tez orada`} aria-disabled="true">
@@ -217,7 +221,7 @@ export function Layout() {
           </button>
           <div className="spacer" />
           <Notifications items={summary?.attention ?? []} />
-          <UserMenu name={user?.full_name || 'Foydalanuvchi'} role={user ? ROLE[user.role] : ''} shop={user?.shop.name ?? ''} onLogout={logout} />
+          <UserMenu name={user?.full_name || 'Foydalanuvchi'} role={user ? ROLE[user.role] : ''} shop={user?.shop.name ?? ''} owner={owner} onLogout={logout} />
         </div>
         <div className="page" key={location.pathname}>
           <Outlet />
@@ -225,7 +229,7 @@ export function Layout() {
       </main>
 
       <nav className="bottom-nav" aria-label="Pastki menyu">
-        {MAIN.filter((n) => MOBILE.includes(n.to)).map((n) => (
+        {main.filter((n) => MOBILE.includes(n.to)).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setSheet(false)}>
             <Icon name={n.icon} size={22} />
             {n.label === 'Bosh sahifa' ? 'Bosh' : n.label}
@@ -241,7 +245,7 @@ export function Layout() {
       {sheet && (
         <div className="sheet-backdrop" onClick={() => setSheet(false)}>
           <div className="sheet" id="more-sheet" role="dialog" aria-label="Boshqa bo'limlar" onClick={(e) => e.stopPropagation()}>
-            {[...MAIN, SETTINGS].filter((n) => !MOBILE.includes(n.to)).map((n) => (
+            {[...main, SETTINGS].filter((n) => !MOBILE.includes(n.to)).map((n) => (
               <NavLink key={n.to} to={n.to} className="sheet-link" onClick={() => setSheet(false)}>
                 <Icon name={n.icon} /> {n.label}
               </NavLink>
@@ -254,7 +258,7 @@ export function Layout() {
       )}
 
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
-      {!collapsed && <Assistant onPinnedChange={setAiPinned} />}
+      {!collapsed && owner && <Assistant onPinnedChange={setAiPinned} />}
     </div>
   )
 }

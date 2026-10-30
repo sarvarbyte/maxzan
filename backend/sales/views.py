@@ -1,6 +1,7 @@
 from rest_framework import mixins, status, viewsets
 from rest_framework.response import Response
 
+from accounts.permissions import is_owner
 from inventory.views import ShopScopedMixin
 
 from . import services
@@ -13,6 +14,13 @@ class SaleViewSet(
 ):
     queryset = Sale.objects.select_related("warehouse").prefetch_related("items__variant__product")
     serializer_class = SaleSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # Sotuvchi faqat o'z cheklarini ko'radi, egasi hammasini.
+        if not is_owner(self.request.user):
+            qs = qs.filter(created_by=self.request.user)
+        return qs
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

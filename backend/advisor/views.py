@@ -1,10 +1,11 @@
 from rest_framework import serializers
-from rest_framework.decorators import api_view, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from accounts.models import User
+from accounts.permissions import IsOwner
 from insights.views import warehouse_param
 
 from . import llm, services
@@ -25,6 +26,7 @@ def _run(shop, kind):
 
 
 @api_view(["GET"])
+@permission_classes([IsOwner])
 def advice(request):
     """Fonda tayyorlangan tavsiyalar. Eskirgan bo'lsa, javobni kuttirmasdan fonda yangilanadi."""
     shop = request.user.shop
@@ -39,6 +41,7 @@ def advice(request):
 
 
 @api_view(["GET"])
+@permission_classes([IsOwner])
 def reorder(request):
     shop = request.user.shop
     plan = services.reorder_plan(shop, warehouse_param(request))
@@ -61,6 +64,7 @@ class SuggestSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@permission_classes([IsOwner])
 @throttle_classes([AskThrottle])
 def product_suggest(request):
     s = SuggestSerializer(data=request.data)
@@ -75,6 +79,7 @@ class AskSerializer(serializers.Serializer):
 
 
 @api_view(["POST"])
+@permission_classes([IsOwner])  # kontekstda foyda va tannarx bor
 @throttle_classes([AskThrottle])
 def ask(request):
     s = AskSerializer(data=request.data)

@@ -2,10 +2,11 @@ from django.db.models import Exists, OuterRef, Prefetch, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce
 from rest_framework import mixins, status, viewsets
-from rest_framework.decorators import action, api_view
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from accounts.permissions import IsOwner, IsOwnerOrReadOnly
 from insights.analytics import product_sales_series, stale_items
 from insights.views import warehouse_param
 
@@ -41,12 +42,14 @@ class ShopScopedMixin:
 class WarehouseViewSet(ShopScopedMixin, viewsets.ModelViewSet):
     queryset = Warehouse.objects.all()
     serializer_class = WarehouseSerializer
+    permission_classes = [IsOwnerOrReadOnly]
     pagination_class = None
 
 
 class CategoryViewSet(ShopScopedMixin, viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    permission_classes = [IsOwnerOrReadOnly]
     pagination_class = None
 
 
@@ -55,6 +58,8 @@ class ProductViewSet(ShopScopedMixin, viewsets.ModelViewSet):
 
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
+    # Sotuvchi tovarlarni ko'radi (tannarxsiz), lekin qo'sha, o'zgartira yoki o'chira olmaydi.
+    permission_classes = [IsOwnerOrReadOnly]
 
     def get_warehouse(self):
         return warehouse_param(self.request)
@@ -132,6 +137,7 @@ class ReceiptViewSet(
 ):
     queryset = Receipt.objects.select_related("warehouse").prefetch_related("items__variant__product")
     serializer_class = ReceiptSerializer
+    permission_classes = [IsOwner]  # kirimda tannarx bor
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -167,6 +173,7 @@ class StockMovementViewSet(ShopScopedMixin, viewsets.ReadOnlyModelViewSet):
 
 
 @api_view(["POST"])
+@permission_classes([IsOwner])
 def stock_adjust(request):
     """Sanashdan keyin variant qoldig'ini aniq songa keltirish."""
     serializer = StockAdjustSerializer(data=request.data, context={"request": request})
@@ -180,6 +187,7 @@ class TransferViewSet(
 ):
     queryset = Transfer.objects.select_related("source", "target").prefetch_related("items__variant__product")
     serializer_class = TransferSerializer
+    permission_classes = [IsOwner]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

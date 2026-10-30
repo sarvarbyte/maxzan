@@ -3,7 +3,7 @@ from rest_framework import serializers
 from inventory.models import Variant, Warehouse
 from inventory.serializers import ShopScopedPKField
 
-from .models import Sale, SaleItem
+from .models import DebtPayment, Sale, SaleItem
 
 
 class SaleItemSerializer(serializers.ModelSerializer):
@@ -39,3 +39,37 @@ class SaleSerializer(serializers.ModelSerializer):
         if not items:
             raise serializers.ValidationError("Savat bo'sh.")
         return items
+
+
+class DebtPaymentSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.CharField(source="created_by.__str__", read_only=True, default=None)
+
+    class Meta:
+        model = DebtPayment
+        fields = ["id", "amount", "note", "created_by_name", "created_at"]
+
+
+class DebtSerializer(serializers.ModelSerializer):
+    """Nasiya cheki: kim, qachon, qancha edi, qancha to'landi, qancha qoldi."""
+
+    warehouse_name = serializers.CharField(source="warehouse.name", read_only=True)
+    seller_name = serializers.CharField(source="created_by.__str__", read_only=True, default=None)
+    total = serializers.IntegerField(source="total_due", read_only=True)
+    paid = serializers.IntegerField(read_only=True)
+    remaining = serializers.IntegerField(read_only=True)
+    payments = DebtPaymentSerializer(many=True, read_only=True)
+    items = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Sale
+        fields = ["id", "customer_name", "customer_phone", "created_at", "warehouse_name", "seller_name",
+                  "total", "paid", "remaining", "items", "payments"]
+
+    def get_items(self, sale):
+        """Nima olgani: 'Polo futbolka · Qora · M' x 2."""
+        return [{"label": str(i.variant), "quantity": i.quantity, "price": i.unit_price} for i in sale.items.all()]
+
+
+class PayDebtSerializer(serializers.Serializer):
+    amount = serializers.IntegerField(min_value=1)
+    note = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")

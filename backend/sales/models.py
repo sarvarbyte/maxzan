@@ -46,3 +46,18 @@ class SaleItem(models.Model):
     unit_price = models.PositiveBigIntegerField("sotilgan narx")
     # Foydani hisoblash uchun sotilgan paytdagi tannarx (0 = tannarx kiritilmagan).
     unit_cost = models.PositiveBigIntegerField("tannarx", default=0)
+
+
+class DebtPayment(models.Model):
+    """Nasiya cheki bo'yicha to'lov (FR-11). Qarz qoldig'i = chek summasi - to'lovlar."""
+
+    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name="payments")
+    amount = models.PositiveBigIntegerField("summa")
+    note = models.CharField("izoh", max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "nasiya to'lovi"
+        verbose_name_plural = "nasiya to'lovlari"

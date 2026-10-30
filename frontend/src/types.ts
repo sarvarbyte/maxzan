@@ -202,3 +202,20 @@ export type ReorderRow = {
 export type ReorderResponse = { lead_days: number; cover_days: number; items: ReorderRow[]; summary: string; source: string }
 
 export type ProviderStatus = { name: string; model: string; configured: boolean; cooling_down: boolean; last_ok: boolean | null; last_error: string | null; last_ms: number | null }
+
+/** Do'kon mijozi. Backend: /api/customers/ */
+export type Customer = {
+  id: number
+  name: string
+  phone: string
+  note: string
+  created_at: string
+  purchases: number
+  spent: number
+  last_purchase: string | null
+  debt: number
+}
+
+/** Kassada tanlangan mijoz: mavjud kartochka (id) yoki yangi kiritilgan ism/telefon. */
+export type PickedCustomer = { id: number | null; name: string; phone: string }
+export const NO_CUSTOMER: PickedCustomer = { id: null, name: '', phone: '' }

@@ -13,6 +13,7 @@ import { ReceiptFormPage, ReceiptsPage } from './pages/Receipts'
 import { ReorderPage } from './pages/Reorder'
 import { ReportsPage } from './pages/Reports'
 import { SalePage } from './pages/Sale'
+import { CustomersPage } from './pages/Customers'
 import { DebtsPage } from './pages/Debts'
 import { SettingsPage } from './pages/Settings'
 import { StaffPage } from './pages/Staff'
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="ombor" element={<OwnerOnly><WarehousesPage /></OwnerOnly>} />
             <Route path="hisobotlar" element={<OwnerOnly><ReportsPage /></OwnerOnly>} />
             <Route path="nasiya" element={<DebtsPage />} />
+            <Route path="mijozlar" element={<CustomersPage />} />
             <Route path="xodimlar" element={<OwnerOnly><StaffPage /></OwnerOnly>} />
             <Route path="sozlamalar" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

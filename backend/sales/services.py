@@ -2,22 +2,58 @@ from django.db import models, transaction
 from django.db.models import F, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.exceptions import ValidationError
+
+from accounts.models import normalize_phone
 
 from inventory.models import StockMovement
 from inventory.services import move_stock
 
-from .models import DebtPayment, Sale, SaleItem
+from .models import Customer, DebtPayment, Sale, SaleItem
+
+
+def clean_phone(raw: str) -> str:
+    raw = (raw or "").strip()
+    if not raw:
+        return ""
+    try:
+        return normalize_phone(raw)
+    except DjangoValidationError as exc:
+        raise ValidationError({"customer_phone": exc.messages[0]})
+
+
+def resolve_customer(shop, *, name: str = "", phone: str = "", created_at=None) -> Customer | None:
+    """Ism/telefon bo'yicha mavjud mijozni topadi yoki yangisini yaratadi.
+
+    Telefon bo'lsa, u bo'yicha qidiriladi ('90 123 45 67' va '+998901234567' bitta mijoz).
+    Telefon bo'lmasa, aynan shu ismli va telefonsiz mijoz qidiriladi.
+    """
+    name, phone = name.strip(), clean_phone(phone)
+    if not name and not phone:
+        return None
+    if phone:
+        customer = Customer.objects.filter(shop=shop, phone=phone).first()
+    else:
+        customer = Customer.objects.filter(shop=shop, phone="", name__iexact=name).first()
+    if customer:
+        return customer
+    return Customer.objects.create(shop=shop, name=name or phone, phone=phone,
+                                   created_at=created_at or timezone.now())
 
 
 @transaction.atomic
 def create_sale(*, shop, warehouse, items, user=None, payment=Sale.Payment.CASH, discount=0,
-                customer_name="", customer_phone="", created_at=None) -> Sale:
-    if payment == Sale.Payment.CREDIT and not customer_name.strip():
+                customer=None, customer_name="", customer_phone="", created_at=None) -> Sale:
+    if customer is None:
+        customer = resolve_customer(shop, name=customer_name, phone=customer_phone, created_at=created_at)
+    if payment == Sale.Payment.CREDIT and customer is None:
         raise ValidationError("Nasiya uchun mijoz ismini kiriting.")
     sale = Sale.objects.create(
-        shop=shop, warehouse=warehouse, payment=payment, discount=discount, customer_name=customer_name,
-        customer_phone=customer_phone, created_by=user, created_at=created_at or timezone.now(),
+        shop=shop, warehouse=warehouse, payment=payment, discount=discount, customer=customer,
+        # chekdagi nusxa: mijoz keyin tahrirlansa ham eski chek o'zgarmaydi
+        customer_name=customer.name if customer else "", customer_phone=customer.phone if customer else "",
+        created_by=user, created_at=created_at or timezone.now(),
     )
     for item in items:
         variant = item["variant"]

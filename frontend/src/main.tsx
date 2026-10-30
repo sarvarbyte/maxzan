@@ -14,6 +14,7 @@ import { ReorderPage } from './pages/Reorder'
 import { ReportsPage } from './pages/Reports'
 import { SalePage } from './pages/Sale'
 import { SettingsPage } from './pages/Settings'
+import { StaffPage } from './pages/Staff'
 import { StalePage } from './pages/Stale'
 import { WarehousesPage } from './pages/Warehouses'
 import { StoreProvider } from './store'
@@ -43,6 +44,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="buyurtma" element={<OwnerOnly><ReorderPage /></OwnerOnly>} />
             <Route path="ombor" element={<OwnerOnly><WarehousesPage /></OwnerOnly>} />
             <Route path="hisobotlar" element={<OwnerOnly><ReportsPage /></OwnerOnly>} />
+            <Route path="xodimlar" element={<OwnerOnly><StaffPage /></OwnerOnly>} />
             <Route path="sozlamalar" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

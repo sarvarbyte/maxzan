@@ -21,11 +21,11 @@ const MAIN: NavItem[] = [
   { to: '/astatka', label: 'Astatka', icon: 'clock', badge: true },
   { to: '/buyurtma', label: 'Buyurtma rejasi', icon: 'zap' },
   { to: '/hisobotlar', label: 'Hisobotlar', icon: 'chart' },
+  { to: '/xodimlar', label: 'Xodimlar', icon: 'badge' },
 ]
 const SOON = [
   { label: 'Nasiya', icon: 'wallet' },
   { label: 'Mijozlar', icon: 'users' },
-  { label: 'Xodimlar', icon: 'badge' },
 ]
 const SETTINGS: NavItem = { to: '/sozlamalar', label: 'Sozlamalar', icon: 'settings' }
 const MOBILE = ['/', '/savdo', '/tovarlar', '/astatka']

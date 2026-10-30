@@ -32,25 +32,26 @@ export function ReportsPage() {
   const [range, setRange] = useState(preset('month'))
   const { data, loading, error } = useApi<Report>(`/reports/?from=${range.from}&to=${range.to}&${param}`)
   const toast = useToast()
-  const [pdfBusy, setPdfBusy] = useState(false)
+  const [busy, setBusy] = useState<'pdf' | 'xlsx' | null>(null)
 
-  async function downloadPdf() {
-    setPdfBusy(true)
+  /** Hisobotni fayl qilib yuklab olish: PDF (o'qish, chop etish) yoki Excel (o'zi hisoblash uchun). */
+  async function download(kind: 'pdf' | 'xlsx') {
+    setBusy(kind)
     try {
-      const blob = await apiBlob(`/reports/pdf/?from=${range.from}&to=${range.to}&${param}`)
+      const blob = await apiBlob(`/reports/${kind}/?from=${range.from}&to=${range.to}&${param}`)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `maxzan-hisobot-${range.from}_${range.to}.pdf`
+      a.download = `maxzan-hisobot-${range.from}_${range.to}.${kind}`
       document.body.appendChild(a)
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
-      toast('PDF hisobot yuklab olindi')
+      toast(kind === 'pdf' ? 'PDF hisobot yuklab olindi' : 'Excel hisobot yuklab olindi')
     } catch (e) {
       toast((e as Error).message, 'error')
     } finally {
-      setPdfBusy(false)
+      setBusy(null)
     }
   }
 
@@ -63,8 +64,11 @@ export function ReportsPage() {
         </div>
         <div className="actions">
           <StoreSelect />
-          <button className="btn btn-primary" onClick={downloadPdf} disabled={pdfBusy}>
-            <Icon name="download" size={18} /> {pdfBusy ? 'Tayyorlanmoqda…' : 'PDF yuklab olish'}
+          <button className="btn" onClick={() => download('xlsx')} disabled={busy !== null}>
+            <Icon name="download" size={18} /> {busy === 'xlsx' ? 'Tayyorlanmoqda…' : 'Excel'}
+          </button>
+          <button className="btn btn-primary" onClick={() => download('pdf')} disabled={busy !== null}>
+            <Icon name="download" size={18} /> {busy === 'pdf' ? 'Tayyorlanmoqda…' : 'PDF yuklab olish'}
           </button>
           <input className="input" type="date" aria-label="Boshlanish sanasi" style={{ width: 'auto' }} value={range.from} max={range.to} onChange={(e) => setRange({ ...range, from: e.target.value })} />
           <input className="input" type="date" aria-label="Tugash sanasi" style={{ width: 'auto' }} value={range.to} min={range.from} onChange={(e) => setRange({ ...range, to: e.target.value })} />

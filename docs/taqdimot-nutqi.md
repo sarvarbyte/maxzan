@@ -76,7 +76,7 @@ Tartib: Sarvar ochadi → Xudoyshukur demo ko'rsatadi → Diyorbek texnik qism �
 
 ## 7. Diyorbek: sifat (~0,5 daq)
 
-> Sifat uchun avtomatik testlar yozdik: hozir 76 ta backend testi bor. Ular ro'yxatdan o'tish, kirish, tovar va variantlar, kirim, qoldiq manfiy bo'lmasligi, do'konlar bir-birining ma'lumotini ko'ra olmasligi, sotuvchi tannarx va foydani ko'rmasligi, login blokirovkasi, nasiya to'lovlari va mijozlarni tekshiradi. Testlar har ikki bazada, SQLite va PostgreSQL'da o'tadi.
+> Sifat uchun avtomatik testlar yozdik: hozir 78 ta backend testi bor. Ular ro'yxatdan o'tish, kirish, tovar va variantlar, kirim, qoldiq manfiy bo'lmasligi, do'konlar bir-birining ma'lumotini ko'ra olmasligi, sotuvchi tannarx va foydani ko'rmasligi, login blokirovkasi, nasiya to'lovlari va mijozlarni tekshiradi. Testlar har ikki bazada, SQLite va PostgreSQL'da o'tadi.
 
 ---
 

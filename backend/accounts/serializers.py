@@ -148,3 +148,54 @@ class LoginSerializer(serializers.Serializer):
         cache.delete(_fail_key(key))  # muvaffaqiyatli kirish hisoblagichni nollaydi
         attrs["user"] = user
         return attrs
+
+
+class StaffSerializer(serializers.ModelSerializer):
+    """Do'kon xodimi (sotuvchi). Egasi yaratadi; o'chirilmaydi, bloklanadi (cheklar tarixi saqlanadi)."""
+
+    password = serializers.CharField(write_only=True, required=False)
+
+    class Meta:
+        model = User
+        fields = ["id", "phone", "full_name", "role", "is_active", "date_joined", "password"]
+        read_only_fields = ["role", "date_joined"]
+
+    def validate_phone(self, value):
+        phone = phone_field_value(value)
+        if self.instance and self.instance.phone == phone:
+            return phone
+        if User.objects.filter(phone=phone).exists():
+            raise serializers.ValidationError("Bu raqam bilan hisob allaqachon bor.")
+        return phone
+
+    def validate_password(self, value):
+        try:
+            password_validation.validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value
+
+    def validate(self, attrs):
+        if not self.instance and not attrs.get("password"):
+            raise serializers.ValidationError({"password": "Parolni kiriting."})
+        if not self.instance and not attrs.get("full_name", "").strip():
+            raise serializers.ValidationError({"full_name": "Ismni kiriting."})
+        return attrs
+
+    def create(self, data):
+        return User.objects.create_user(
+            phone=data["phone"],
+            password=data["password"],
+            full_name=data["full_name"].strip(),
+            shop=self.context["request"].user.shop,
+            role=User.Role.SELLER,
+        )
+
+    def update(self, user, data):
+        password = data.pop("password", None)
+        for attr, value in data.items():
+            setattr(user, attr, value)
+        if password:
+            user.set_password(password)  # egasi sotuvchi parolini yangilashi mumkin
+        user.save()
+        return user

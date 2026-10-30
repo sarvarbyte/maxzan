@@ -1,7 +1,11 @@
+import time
+
 from django.contrib.auth import authenticate, password_validation
+from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from inventory.models import Warehouse
@@ -87,6 +91,45 @@ class RegisterSerializer(serializers.Serializer):
         )
 
 
+# Parolni taxmin qilishdan himoya (FR-10): bitta raqamga 5 marta noto'g'ri parol -> 15 daqiqa blok.
+# Hisoblagich Django cache'da. Bitta jarayonda standart xotira yetadi; bir nechta server
+# jarayoni bo'lsa (production), umumiy cache (masalan, Redis) ulash kerak.
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCK_SECONDS = 15 * 60
+
+
+class LoginLocked(APIException):
+    """429 javob. DRF'ning Throttled'i xabarga inglizcha "Expected available in..." qo'shadi, shuning uchun o'zimizniki."""
+
+    status_code = 429
+    default_code = "login_locked"
+
+
+def _fail_key(phone: str) -> str:
+    return f"login-fail:{phone}"
+
+
+def _lock_key(phone: str) -> str:
+    return f"login-lock:{phone}"
+
+
+def check_login_lock(phone: str) -> None:
+    until = cache.get(_lock_key(phone))
+    if until and until > time.time():
+        wait = int(until - time.time())
+        minutes = max(1, -(-wait // 60))
+        raise LoginLocked(f"Ko'p noto'g'ri urinish. {minutes} daqiqadan keyin qayta urinib ko'ring.")
+
+
+def register_login_failure(phone: str) -> None:
+    fails = cache.get(_fail_key(phone), 0) + 1
+    if fails >= LOGIN_MAX_ATTEMPTS:
+        cache.set(_lock_key(phone), time.time() + LOGIN_LOCK_SECONDS, LOGIN_LOCK_SECONDS)
+        cache.delete(_fail_key(phone))
+    else:
+        cache.set(_fail_key(phone), fails, LOGIN_LOCK_SECONDS)
+
+
 class LoginSerializer(serializers.Serializer):
     phone = serializers.CharField()
     password = serializers.CharField(write_only=True)
@@ -96,8 +139,12 @@ class LoginSerializer(serializers.Serializer):
             phone = normalize_phone(attrs["phone"])
         except DjangoValidationError:
             phone = None
+        key = phone or attrs["phone"].strip()
+        check_login_lock(key)  # blok vaqtida to'g'ri parol ham qabul qilinmaydi
         user = phone and authenticate(self.context.get("request"), phone=phone, password=attrs["password"])
         if not user:
+            register_login_failure(key)
             raise serializers.ValidationError("Telefon raqam yoki parol noto'g'ri.")
+        cache.delete(_fail_key(key))  # muvaffaqiyatli kirish hisoblagichni nollaydi
         attrs["user"] = user
         return attrs

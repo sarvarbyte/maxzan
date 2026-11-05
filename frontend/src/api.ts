@@ -1,3 +1,7 @@
+// Production'da backend alohida domenda (VITE_API_URL=https://maxzan-api.onrender.com).
+// Berilmasa nisbiy /api — dev'da Vite proxy orqali.
+const API = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')}/api`
+
 const ACCESS = 'maxzan.access'
 const REFRESH = 'maxzan.refresh'
 
@@ -52,7 +56,7 @@ export function setUnauthorizedHandler(fn: () => void) {
 async function refreshAccess(): Promise<boolean> {
   const refresh = tokens.refresh
   if (!refresh) return false
-  const res = await fetch('/api/auth/refresh/', {
+  const res = await fetch(`${API}/auth/refresh/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh }),
@@ -65,7 +69,7 @@ async function refreshAccess(): Promise<boolean> {
 
 /** Fayl yuklab olish (masalan, PDF): token bilan so'rov, javob Blob. */
 export async function apiBlob(path: string, retry = true): Promise<Blob> {
-  const res = await fetch(`/api${path}`, { headers: tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {} })
+  const res = await fetch(`${API}${path}`, { headers: tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {} })
   if (res.status === 401 && retry && (await refreshAccess())) return apiBlob(path, false)
   if (!res.ok) {
     const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()
@@ -83,7 +87,7 @@ export async function api<T = unknown>(
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (tokens.access) headers.Authorization = `Bearer ${tokens.access}`
 
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API}${path}`, {
     method: options.method ?? 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

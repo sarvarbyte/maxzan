@@ -50,6 +50,70 @@ cd ../frontend && npm install
 
 `migrate` ni o'tkazib yubormang: yangi jadval qo'shilgan bo'lsa, usiz sahifa xato beradi.
 
+### Linux (Ubuntu) da noldan ishga tushirish
+
+Ubuntu 26.04 da sinab ko'rilgan (Docker'siz, SQLite bilan). `backend/.env` yaratmasangiz ham baza SQLite bo'ladi.
+
+**1. Dasturlar**
+
+```bash
+sudo apt update && sudo apt install -y git nodejs npm
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env
+```
+
+**2. Git va SSH kalit** (repo private, shuning uchun SSH kerak)
+
+```bash
+git config --global user.name "Ismingiz"
+git config --global user.email "github-email@example.com"   # GitHub'da tasdiqlangan email
+ssh-keygen -t ed25519 -C "github-email@example.com"
+cat ~/.ssh/id_ed25519.pub
+```
+
+Chiqqan matnni GitHub → Settings → SSH and GPG keys → New SSH key ga qo'shing, keyin tekshiring: `ssh -T git@github.com`.
+
+**3. Loyihani yuklash**
+
+```bash
+mkdir -p ~/projects && cd ~/projects
+git clone git@github.com:sarvarbyte/maxzan.git
+```
+
+**4. Backend** (1-terminal)
+
+```bash
+cd ~/projects/maxzan/backend
+uv sync
+uv run python manage.py migrate
+uv run python manage.py seed_demo
+uv run python manage.py runserver 8010
+```
+
+**5. Frontend** (2-terminal)
+
+```bash
+cd ~/projects/maxzan/frontend
+npm install --no-audit --no-fund
+npm run dev
+```
+
+Brauzerda http://localhost:5173 ni oching. Demo kirish: **+998 90 111 22 33**, parol **maxzan2026**.
+
+**6. Testlar** (3-terminal)
+
+```bash
+cd ~/projects/maxzan/backend && uv run pytest    # 78 passed
+```
+
+#### Tez-tez uchraydigan xatolar
+
+| Xato | Yechim |
+|---|---|
+| `uv: command not found` | `source $HOME/.local/bin/env` yoki yangi terminal oching |
+| `npm ERR! code ERR_SOCKET_TIMEOUT` (`npm install` paytida) | `npm install --no-audit --no-fund` ni qayta ishga tushiring |
+| `npm run dev` yoki `npx vite` da `Bus error (core dumped)` | `cd frontend && rm -rf node_modules && npm ci --no-audit --no-fund`, keyin `npm run dev`. Bizda bu birinchi `npm install` timeout bergandan keyin chiqdi, toza o'rnatish hal qildi |
+
 ### Linux: ilova belgisi va Docker'dagi PostgreSQL bilan
 
 Kerak: Python 3.13+, [uv](https://docs.astral.sh/uv/), Node 22, Docker.
